@@ -5,7 +5,7 @@
 \title{BBNI MCMC Output Class}
 \description{
 \code{run_bbni()} returns a list of class \code{bbni} containing the sampled path of
-the Metropolis-within-Gibbs chain. Classed objects have \code{print()}, \code{summary()},
+the Gibbs chain. Classed objects have \code{print()}, \code{summary()},
 and \code{plot()} methods; all list components remain directly accessible via \code{$}.
 }
 \details{

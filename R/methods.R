@@ -2,7 +2,7 @@
 #'
 #' @description
 #' `run_bbni()` returns a list of class `bbni` containing the sampled path of
-#' the Metropolis-within-Gibbs chain. Classed objects have `print()`, `summary()`,
+#' the Gibbs chain. Classed objects have `print()`, `summary()`,
 #' and `plot()` methods; all list components remain directly accessible via `$`.
 #'
 #' @details

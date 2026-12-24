@@ -2,7 +2,7 @@
 % Please edit documentation in R/bbni.r
 \name{run_bbni}
 \alias{run_bbni}
-\title{Execute Metropolis-within-Gibbs MCMC Sampler for Boolean Networks}
+\title{Execute Gibbs MCMC Sampler for Boolean Networks}
 \usage{
 run_bbni(
   GeneData,
@@ -30,7 +30,7 @@ run_bbni(
 
 \item{penalty}{Structural-prior hyperparameter in \eqn{(0, 1]}{(0, 1]}. A value of \code{1} corresponds to a uniform prior over valid network topologies; values below \code{1} apply an edge-count penalty that favors sparser networks. Defaults to 0.1 if not specified.}
 
-\item{prop.ratio}{A numeric value between 0 and 1 giving the final probability of using the empirical proposal distribution after the first 10\% of outer iterations. During the first 10\% of outer iterations, the empirical proposal is used with probability 0.9. Defaults to 0.1.}
+\item{prop.ratio}{Deprecated. Has no effect and is kept only so that existing code still runs.}
 
 \item{verbose}{Logical. If TRUE, prints verbose MCMC iteration progress to the console. Default is FALSE.}
 
@@ -43,13 +43,13 @@ A list containing the full trajectory of the MCMC chain. Specifically, \code{net
 The result is a classed \code{bbni} object, so \code{print()}, \code{summary()}, and \code{plot()} methods are available (see \code{?bbni_class}).
 }
 \description{
-Executes a Metropolis-within-Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
+Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\eqn{T}{T}) and
 Boolean logic transition functions (\eqn{F}{F}). The algorithm iterates through individual
-network nodes and proposes parent set mutations (edge additions, removals, or swaps)
-paired with transition function reassignments to one of 14 candidate Boolean rules (stored as codes 1-12 in the transition matrix).
-Proposed states transitions are strictly verified to follow the DAG constraint and
-evaluated with a Metropolis-Hastings acceptance threshold using log-posterior values.
+network nodes and redraws each node's parent set (at most two parents) together
+with its Boolean rule (stored as codes 1-12 in the transition matrix).
+Each draw is limited to options that follow the DAG constraint and is made with
+probability proportional to their posterior.
 }
 \details{
 Posterior edge probabilities (\code{post_edge_prob}) are computed from one
@@ -92,8 +92,7 @@ dummy_data <- GenerateSample(
 mcmc_results <- run_bbni(
   GeneData = dummy_data,
   prior_para = prior_para,
-  num_update = 80, # Scaled down for example speed
-  prop.ratio = 0.1
+  num_update = 80 # Scaled down for example speed
 )
 
 # 4. Visualize results

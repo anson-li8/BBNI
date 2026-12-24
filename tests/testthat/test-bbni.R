@@ -41,7 +41,7 @@ test_that("run_bbni works w/ independent (non-timeseries) data", {
   expect_equal(dim(res$post_edge_prob), c(3, 3))
 })
 
-test_that("run_bbni handles custom priors, penalty, and prop.ratio", {
+test_that("run_bbni handles custom priors and penalty", {
   d <- make_small_data(4, 6, timeseries = TRUE)
   prior <- matrix(3, nrow = 5, ncol = 2)
   prior[5, ] <- c(2, 100)
@@ -49,7 +49,6 @@ test_that("run_bbni handles custom priors, penalty, and prop.ratio", {
     GeneData = d$data,
     prior_para = prior,
     penalty = 1,
-    prop.ratio = 0.5,
     burn_in = 0.3,
     num_update = 2
   )
@@ -79,6 +78,10 @@ test_that("run_bbni validates penalty and prop.ratio", {
   expect_error(
     run_bbni(GeneData = d$data, prop.ratio = -0.1),
     "prop.ratio"
+  )
+  expect_warning(
+    run_bbni(GeneData = d$data, num_update = 1, prop.ratio = 0.5),
+    "deprecated"
   )
 })
 
@@ -126,7 +129,7 @@ test_that("run_bbni explores multiple parent configurations", {
   expect_true(2 %in% parent_counts)   # two-parent branch
 })
 
-test_that("run_bbni w/ prop.ratio = 0.9 covers empirical proposal branches", {
+test_that("run_bbni runs on random 3-node networks", {
   # A small 3-node network; multiple runs with different seeds to explore many branches
   for (seed in c(1, 2, 3, 4, 5)) {
     set.seed(seed)
@@ -135,10 +138,8 @@ test_that("run_bbni w/ prop.ratio = 0.9 covers empirical proposal branches", {
     net <- GenerateNetwork(num.node = n)
     data <- GenerateSample(net, SampleSize = m, para = rep(0.5, n),
                            error = matrix(0, n, m), timeseries = TRUE)
-    # Use prop.ratio = 0.9 for frequent use of the empirical proposal distribution
     res <- run_bbni(GeneData = data,
                     num_update = 60, # enough iterations to move through many states
-                    prop.ratio = 0.9,
                     verbose = FALSE)
     # Basic checks (no need to assert coverage; just ensure it runs)
     expect_true(is.matrix(res$post_edge_prob))
@@ -161,14 +162,13 @@ test_that("run_bbni on 3-node chain hits limited-parent edge cases", {
                            error = matrix(0, n, m), timeseries = TRUE)
     res <- run_bbni(GeneData = data,
                     num_update = 60, # enough to explore states
-                    prop.ratio = 0.9, # use empirical proposals often
                     verbose = FALSE)
     expect_true(is.matrix(res$post_edge_prob))
   }
 })
 
-test_that("run_bbni w/ independent data and prop.ratio = 0.9 covers non-timeseries paths", {
-  # Independent (cross-sectional) mode with empirical proposals
+test_that("run_bbni w/ independent data covers non-timeseries paths", {
+  # Independent (cross-sectional) mode
   for (seed in 20:22) {
     set.seed(seed)
     n <- 3
@@ -179,7 +179,6 @@ test_that("run_bbni w/ independent data and prop.ratio = 0.9 covers non-timeseri
     res <- run_bbni(GeneData = data,
                     timeseries = FALSE,
                     num_update = 40,
-                    prop.ratio = 0.9,
                     verbose = FALSE)
     expect_true(is.matrix(res$post_edge_prob))
   }
@@ -199,7 +198,6 @@ test_that("run_bbni w/ a network of two-parent node executes swap moves", {
     set.seed(seed)
     res <- run_bbni(GeneData = data,
                     num_update = 100,
-                    prop.ratio = 0.9,
                     verbose = FALSE)
     expect_true(is.matrix(res$post_edge_prob))
   }

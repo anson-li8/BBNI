@@ -1,12 +1,12 @@
-#' Execute Metropolis-within-Gibbs MCMC Sampler for Boolean Networks
+#' Execute Gibbs MCMC Sampler for Boolean Networks
 #'
-#' Executes a Metropolis-within-Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
+#' Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 #' from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\eqn{T}{T}) and
 #' Boolean logic transition functions (\eqn{F}{F}). The algorithm iterates through individual
-#' network nodes and proposes parent set mutations (edge additions, removals, or swaps)
-#' paired with transition function reassignments to one of 14 candidate Boolean rules (stored as codes 1-12 in the transition matrix).
-#' Proposed states transitions are strictly verified to follow the DAG constraint and
-#' evaluated with a Metropolis-Hastings acceptance threshold using log-posterior values.
+#' network nodes and redraws each node's parent set (at most two parents) together
+#' with its Boolean rule (stored as codes 1-12 in the transition matrix).
+#' Each draw is limited to options that follow the DAG constraint and is made with
+#' probability proportional to their posterior.
 #'
 #' @param GeneData A binary empirical observation matrix (\eqn{G}{G}), where rows represent individual network nodes (genes) and columns represent independent samples or sequential time points.
 #' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(GeneData)} if not specified.)
@@ -14,7 +14,7 @@
 #' @param prior_para A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. Defaults to a flat prior if not specified.
 #' @param num_update An integer representing the total number of MCMC iterations to perform. Defaults to 4000 if not specified.
 #' @param penalty Structural-prior hyperparameter in \eqn{(0, 1]}{(0, 1]}. A value of \code{1} corresponds to a uniform prior over valid network topologies; values below \code{1} apply an edge-count penalty that favors sparser networks. Defaults to 0.1 if not specified.
-#' @param prop.ratio A numeric value between 0 and 1 giving the final probability of using the empirical proposal distribution after the first 10% of outer iterations. During the first 10% of outer iterations, the empirical proposal is used with probability 0.9. Defaults to 0.1.
+#' @param prop.ratio Deprecated. Has no effect and is kept only so that existing code still runs.
 #' @param verbose Logical. If TRUE, prints verbose MCMC iteration progress to the console. Default is FALSE.
 #' @param timeseries Logical. If TRUE, the algorithm assumes a time-series dataset. If FALSE, the algorithm assumes independent samples. Default is TRUE.
 #' @param burn_in A numeric value between 0 and 1 representing the proportion of initial MCMC samples to discard as burn-in. Defaults to 0.7 if not specified.
@@ -62,8 +62,7 @@
 #' mcmc_results <- run_bbni(
 #'   GeneData = dummy_data,
 #'   prior_para = prior_para,
-#'   num_update = 80, # Scaled down for example speed
-#'   prop.ratio = 0.1
+#'   num_update = 80 # Scaled down for example speed
 #' )
 #'
 #' # 4. Visualize results
@@ -86,6 +85,9 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
   # validate prop.ratio
   if (!is.numeric(prop.ratio) || length(prop.ratio) != 1 || prop.ratio < 0 || prop.ratio > 1) {
     stop("'prop.ratio' must be a single numeric value in [0, 1].", call. = FALSE)
+  }
+  if (!missing(prop.ratio)) {
+    warning("'prop.ratio' is deprecated and has no effect.", call. = FALSE)
   }
   # validate GeneData
   if (!is.matrix(GeneData) || !is.numeric(GeneData)) {
