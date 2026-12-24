@@ -205,4 +205,33 @@ test_that("run_bbni w/ a network of two-parent node executes swap moves", {
   }
 })
 
-
+test_that("run_bbni matches exact posterior edge probabilities", {
+  prior <- matrix(3, nrow = 4, ncol = 2)
+  prior[4, ] <- c(2, 100)
+  rows <- lapply(1:3, function(i) {
+    out <- matrix(0, nrow = 15, ncol = 3)
+    out[, -i] <- rbind(0, cbind(11:12, 0), cbind(0, 11:12), cbind(1:10, 1:10))
+    out
+  })
+  grid <- expand.grid(1:15, 1:15, 1:15)
+  nets <- lapply(seq_len(nrow(grid)), function(g) {
+    rbind(rows[[1]][grid[g, 1], ], rows[[2]][grid[g, 2], ], rows[[3]][grid[g, 3], ])
+  })
+  nets <- Filter(function(net) check_ances_matrix(update_ancestor_matrix((net > 0) * 1)) == 0, nets)
+  net <- matrix(0, nrow = 3, ncol = 3)
+  net[2, 1] <- 11
+  net[3, 1:2] <- 3
+  for (timeseries in c(TRUE, FALSE)) {
+    set.seed(1)
+    data <- GenerateSample(net, SampleSize = 20, para = rep(0.5, 3),
+                           error = matrix(rbinom(60, 1, 0.2), 3, 20), timeseries = timeseries)
+    score <- sapply(nets, function(net) {
+      log_post <- Error_LLH(net, data, 20, 3, prior, 0.1, timeseries)[[1]]
+      log_post[length(log_post)] - sum(log(c(1, 2, 10))[rowSums(net > 0) + 1])
+    })
+    weight <- exp(score - max(score))
+    exact <- Reduce(`+`, Map(function(net, w) (net > 0) * w, nets, weight)) / sum(weight)
+    res <- run_bbni(data, prior_para = prior, num_update = 4000, timeseries = timeseries, burn_in = 0.1)
+    expect_lt(max(abs(res$post_edge_prob - exact)), 0.05)
+  }
+})
