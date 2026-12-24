@@ -227,7 +227,7 @@ test_that("run_bbni matches exact posterior edge probabilities", {
                            error = matrix(rbinom(60, 1, 0.2), 3, 20), timeseries = timeseries)
     score <- sapply(nets, function(net) {
       log_post <- Error_LLH(net, data, 20, 3, prior, 0.1, timeseries)[[1]]
-      log_post[length(log_post)] - sum(log(c(1, 2, 10))[rowSums(net > 0) + 1])
+      log_post[length(log_post)]
     })
     weight <- exp(score - max(score))
     exact <- Reduce(`+`, Map(function(net, w) (net > 0) * w, nets, weight)) / sum(weight)

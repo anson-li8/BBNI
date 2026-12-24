@@ -137,6 +137,7 @@ Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty
     noise_deno <- lbeta(prior_para[num.node + 1, 1], prior_para[num.node + 1, 2])
     log_post_model <- log_post_model + noise_nume - noise_deno
     log_post_model <- log_post_model + length(TRFUM[TRFUM>0]) * log(penalty)
+    log_post_model <- log_post_model - sum(log(c(1, 2, 10))[rowSums(TRFUM > 0) + 1])
   }
   result <- list()
   result[[1]] <- c(ErrorFactor, RootFactor, likelihood, post_para, log_post_model)
