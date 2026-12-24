@@ -109,7 +109,7 @@ BSD-3-Clause
 - [`print(`*`<bbni>`*`)`](https://anson-li8.github.io/BBNI/reference/print.bbni.md)
   : Print a BBNI MCMC Object
 - [`run_bbni()`](https://anson-li8.github.io/BBNI/reference/run_bbni.md)
-  : Execute Metropolis-within-Gibbs MCMC Sampler for Boolean Networks
+  : Execute Gibbs MCMC Sampler for Boolean Networks
 - [`summary(`*`<bbni>`*`)`](https://anson-li8.github.io/BBNI/reference/summary.bbni.md)
   : Posterior Summary of a BBNI MCMC Object
 - [`yeast_data`](https://anson-li8.github.io/BBNI/reference/yeast_data.md)

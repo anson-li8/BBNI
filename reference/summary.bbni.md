@@ -48,7 +48,7 @@ summary(res, threshold = 0.6, n_top = 3)
 #>   Nodes:                 5
 #>   Outer iterations:      50
 #>   Burn-in ratio:         0.70
-#>   Final log-posterior:   -87.922
+#>   Final log-posterior:   -92.304
 #>   Edges with P > 0.60:    5
 #>   Highest-posterior edges (child <- parent):
 #>     N3 <- N1 (P = 1.00)

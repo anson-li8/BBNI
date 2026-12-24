@@ -1,6 +1,19 @@
 # Changelog
 
+## BBNI 0.3.0
+
+- Fixed incorrect acceptance ratios in run_bbni() that made posterior
+  edge probabilities inaccurate in earlier versions; results will differ
+- Replaced the Metropolis-Hastings moves with a Gibbs update of each
+  node’s parents and Boolean rule
+- Deprecated prop.ratio, which no longer has any effect
+- Fixed log_posterior to include the prior on Boolean rules
+- Added a unit test comparing run_bbni() to exact posterior edge
+  probabilities
+
 ## BBNI 0.2.3
+
+CRAN release: 2026-11-03
 
 - Added S3 methods (print, summary, plot) for a bbni class object as
   output

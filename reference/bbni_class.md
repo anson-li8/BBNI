@@ -1,8 +1,8 @@
 # BBNI MCMC Output Class
 
 [`run_bbni()`](https://anson-li8.github.io/BBNI/reference/run_bbni.md)
-returns a list of class `bbni` containing the sampled path of the
-Metropolis-within-Gibbs chain. Classed objects have
+returns a list of class `bbni` containing the sampled path of the Gibbs
+chain. Classed objects have
 [`print()`](https://rdrr.io/r/base/print.html),
 [`summary()`](https://rdrr.io/r/base/summary.html), and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods; all
