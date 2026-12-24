@@ -69,7 +69,6 @@
 #' plot_bbni(mcmc_results, true_network = true_network, threshold = 0.5)
 #' plot_trace(mcmc_results)
 #'
-#' @importFrom stats runif
 #' @importFrom utils setTxtProgressBar txtProgressBar
 #' @export
 run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(GeneData), prior_para = NULL,

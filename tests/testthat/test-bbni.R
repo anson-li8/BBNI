@@ -109,7 +109,6 @@ test_that("run_bbni explores multiple parent configurations", {
   data <- GenerateSample(net, SampleSize = 10, para = rep(0.5, 4),
                          error = matrix(0, 4, 10), timeseries = TRUE)
 
-  # Run enough iterations to allow proposals of add/remove/swap moves
   set.seed(99)  # deterministic chain
   res <- run_bbni(GeneData = data,
                   num.node = 4,
@@ -184,7 +183,7 @@ test_that("run_bbni w/ independent data covers non-timeseries paths", {
   }
 })
 
-test_that("run_bbni w/ a network of two-parent node executes swap moves", {
+test_that("run_bbni runs on a network w/ a two-parent node", {
   set.seed(42)
   n <- 6
   m <- 10
