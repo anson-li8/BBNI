@@ -67,3 +67,36 @@ test_that("GenerateNetwork retries on cyclic proposals", {
   }
   expect_true(get("bbni_retried", envir = .GlobalEnv))
 })
+
+test_that("draw_pair matches exact joint probabilities", {
+  net <- matrix(0, nrow = 3, ncol = 3)
+  net[3, 1] <- 11
+  choices <- list(
+    rbind(c(0, 0, 0, 0, -10), c(2, 2, 11, 4, -3), c(2, 2, 12, 4, -3), c(3, 3, 11, 1, -3)),
+    rbind(c(0, 0, 0, 0, -10), c(1, 1, 11, 3, -3), c(3, 3, 11, 5, -3), c(3, 3, 12, 5, -3))
+  )
+  grid <- expand.grid(1:4, 1:4)
+  score <- apply(grid, 1, function(g) {
+    first <- choices[[1]][g[1], ]
+    second <- choices[[2]][g[2], ]
+    net[1, first[1:2]] <- first[3]
+    net[2, second[1:2]] <- second[3]
+    if (check_ances_matrix(update_ancestor_matrix((net > 0) * 1)) > 0) {
+      return(-Inf)
+    }
+    errors <- 2 + first[4] + second[4]
+    total <- 10 * sum(rowSums(net) > 0)
+    first[5] + second[5] + lbeta(errors + 2, total - errors + 10)
+  })
+  exact <- exp(score - max(score)) / sum(exp(score - max(score)))
+  key <- function(first, second) paste(c(first[c(1, 3)], second[c(1, 3)]), collapse = " ")
+  keys <- apply(grid, 1, function(g) key(choices[[1]][g[1], ], choices[[2]][g[2], ]))
+  set.seed(1)
+  draws <- replicate(5000, {
+    picks <- draw_pair(choices, 1:2, net, 2, 10, c(2, 10))
+    key(picks[1, ], picks[2, ])
+  })
+  observed <- as.numeric(table(factor(draws, levels = keys))) / 5000
+  expect_equal(observed[exact == 0], rep(0, sum(exact == 0)))
+  expect_lt(max(abs(observed - exact)), 0.03)
+})
