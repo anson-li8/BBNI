@@ -168,6 +168,16 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
   }
   for (ii in 1:num_update) { # run ii full rounds, with each round of num.node times
     update_order <- sample.int(num.node, num.node, replace = FALSE)
+    for (p in seq_len(num.node %/% 2)) {
+      pair <- update_order[c(2 * p - 1, 2 * p)]
+      trans_func_matrix[pair, ] <- 0
+      mismatch[pair] <- 0
+      picks <- draw_pair(choices[pair], pair, trans_func_matrix, sum(mismatch), n_obs, prior_para[num.node + 1, ])
+      for (j in 1:2) {
+        trans_func_matrix[pair[j], picks[j, 1:2]] <- picks[j, 3]
+        mismatch[pair[j]] <- picks[j, 4]
+      }
+    }
     for (k in seq_along(update_order)) { #   consider the updating node g_k
       if (verbose) {
         # update progress bar
