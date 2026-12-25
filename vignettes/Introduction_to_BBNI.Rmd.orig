@@ -101,15 +101,13 @@ We next execute `run_bbni()` on the simulated data. The main arguments are:
 
 - `num_update` - total number of MCMC outer iterations.
 - `penalty` - structural-prior hyperparameter in $(0, 1]$. Values below `1` apply an edge-count penalty that favors sparser networks. Setting `penalty = 1` disables the sparsity prior and instead uses a uniform prior over valid topologies, matching [Han et al. (2014)](https://doi.org/10.1371/journal.pone.0115806)'s original model. The default value is `0.1` (used throughout this vignette)
-- `prop.ratio` - final probability of selecting the empirical proposal after the first 10% of outer iterations. During the first 10% of outer iterations, the empirical proposal is used with probability 0.9.
 - `prior_para` - hyperparameter matrix in which the first `n` rows define Beta prior parameters for root-node Bernoulli activation probabilities; row `n+1` sets the prior parameters for the global noise rate $e$, with the required constraint $\beta_1 < \beta_2$.
 - `burn_in` - numeric value between 0 and 1 representing the proportion of initial MCMC samples to discard as burn-in. The leftover samples are used to calculate posterior edge probabilities.
 
 ```{r run-model, results='hide'}
 # Define MCMC and prior hyperparameters
-num_update <- 5000 # Total MCMC iterations
+num_update <- 2000 # Total MCMC iterations
 penalty <- 0.1 # Structural prior penalty for network complexity
-prop_ratio <- 0.1 # Initial proposal mixture coefficient
 
 run_start <- Sys.time()
 mcmc_results <- run_bbni(
@@ -119,7 +117,6 @@ mcmc_results <- run_bbni(
   prior_para = prior_para,
   num_update = num_update,
   penalty = penalty,
-  prop.ratio = prop_ratio,
   timeseries = TRUE,
   burn_in = 0.75
 )
@@ -275,16 +272,16 @@ run_start <- Sys.time()
 # Run in independent mode: these 385 pooled columns include many distinct experimental
 # conditions (MMS exposure, gamma radiation, heat shock, etc.), not a single
 # continuous time series, so timeseries = FALSE is the correct model here.
-yeast_results <- run_bbni(
-  GeneData = yeast_data,
-  prior_para = yeast_prior_para,
-  num_update = 10000,
-  penalty = 0.1,
-  prop.ratio = 0.1,
-  timeseries = FALSE,
-  burn_in = 0.3,
-  verbose = FALSE
-)
+yeast_chains <- lapply(1:8, function(chain) {
+  run_bbni(
+    GeneData = yeast_data,
+    prior_para = yeast_prior_para,
+    num_update = 3000,
+    penalty = 0.1,
+    timeseries = FALSE,
+    burn_in = 0.3
+  )
+})
 
 run_end <- Sys.time()
 ```
@@ -292,10 +289,25 @@ The time and number of iterations are outputted below:
 ```{r yeast-duration}
 # Duration of chain
 cat(
-  "Sampler completed", 10000, "iterations (",
-  nrow(yeast_data) * 10000, "node updates) in",
+  "Sampler completed 8 chains of", 3000, "iterations (",
+  8 * nrow(yeast_data) * 3000, "node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
+```
+```{r yeast-chains}
+chain_probs <- sapply(yeast_chains, function(chain) chain$post_edge_prob)
+yeast_results <- yeast_chains[[1]]
+yeast_results$post_edge_prob[] <- rowMeans(chain_probs)
+
+yeast_edges <- data.frame(
+  from = rep(rownames(yeast_data), each = nrow(yeast_data)),
+  to = rownames(yeast_data),
+  mean = round(rowMeans(chain_probs), 2),
+  lowest = round(apply(chain_probs, 1, min), 2),
+  highest = round(apply(chain_probs, 1, max), 2)
+)
+yeast_edges <- yeast_edges[yeast_edges$mean > 0.05, ]
+print(yeast_edges[order(-yeast_edges$mean), ], row.names = FALSE)
 ```
 The results of the MCMC chain are visualized with the following trace plot and network plot:
 ```{r yeast-trace}
