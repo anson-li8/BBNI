@@ -137,9 +137,6 @@ on the simulated data. The main arguments are:
   uniform prior over valid topologies, matching [Han et
   al. (2014)](https://doi.org/10.1371/journal.pone.0115806)’s original
   model. The default value is `0.1` (used throughout this vignette)
-- `prop.ratio` - final probability of selecting the empirical proposal
-  after the first 10% of outer iterations. During the first 10% of outer
-  iterations, the empirical proposal is used with probability 0.9.
 - `prior_para` - hyperparameter matrix in which the first `n` rows
   define Beta prior parameters for root-node Bernoulli activation
   probabilities; row `n+1` sets the prior parameters for the global
@@ -151,9 +148,8 @@ on the simulated data. The main arguments are:
 ``` r
 
 # Define MCMC and prior hyperparameters
-num_update <- 5000 # Total MCMC iterations
+num_update <- 2000 # Total MCMC iterations
 penalty <- 0.1 # Structural prior penalty for network complexity
-prop_ratio <- 0.1 # Initial proposal mixture coefficient
 
 run_start <- Sys.time()
 mcmc_results <- run_bbni(
@@ -163,7 +159,6 @@ mcmc_results <- run_bbni(
   prior_para = prior_para,
   num_update = num_update,
   penalty = penalty,
-  prop.ratio = prop_ratio,
   timeseries = TRUE,
   burn_in = 0.75
 )
@@ -183,7 +178,7 @@ cat(
   num_nodes * num_update, "node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
-#> Sampler completed 5000 iterations ( 1e+05 node updates) in 2.04 minutes
+#> Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes
 ```
 
 As of v0.2.2, the MCMC sampler has been substantially optimized relative
@@ -217,7 +212,7 @@ completed run:
 
 mcmc_results
 #> <bbni> Bayesian Boolean Network Inference MCMC output
-#> 20 nodes | 5000 outer iterations | time-series data
+#> 20 nodes | 2000 outer iterations | time-series data
 #> Use summary() for posterior edge statistics and plot() for the trace plot.
 ```
 
@@ -231,9 +226,9 @@ data frame (`top_edges`) for downstream use:
 summary(mcmc_results, threshold = 0.5, n_top = 5)
 #> BBNI MCMC summary
 #>   Nodes:                 20
-#>   Outer iterations:      5000
+#>   Outer iterations:      2000
 #>   Burn-in ratio:         0.75
-#>   Final log-posterior:   -1221.789
+#>   Final log-posterior:   -1249.942
 #>   Edges with P > 0.50:    29
 #>   Highest-posterior edges (child <- parent):
 #>     N13 <- N1 (P = 1.00)
@@ -322,17 +317,17 @@ false_negative <- sum(true_edges & !final_edges) # missed true edges
 cat("True edges in the network:       ", sum(true_edges), "\n")
 #> True edges in the network:        29
 cat("Correctly recovered edges:       ", true_positive, "\n")
-#> Correctly recovered edges:        28
+#> Correctly recovered edges:        29
 cat("Spurious (false positive) edges: ", false_positive, "\n")
 #> Spurious (false positive) edges:  0
 cat("Missed (false negative) edges:   ", false_negative, "\n")
-#> Missed (false negative) edges:    1
+#> Missed (false negative) edges:    0
 
 # Among the correctly-recovered edges, how many also got the right
 # Boolean function?
 correct_function_final <- sum(true_edges & final_edges & (true_network == final_network))
 cat("...of which function also correct: ", correct_function_final, "out of", true_positive, "\n")
-#> ...of which function also correct:  27 out of 28
+#> ...of which function also correct:  29 out of 29
 ```
 
 Once again, some deviation is reasonable because this comparison uses
@@ -435,16 +430,16 @@ run_start <- Sys.time()
 # Run in independent mode: these 385 pooled columns include many distinct experimental
 # conditions (MMS exposure, gamma radiation, heat shock, etc.), not a single
 # continuous time series, so timeseries = FALSE is the correct model here.
-yeast_results <- run_bbni(
-  GeneData = yeast_data,
-  prior_para = yeast_prior_para,
-  num_update = 10000,
-  penalty = 0.1,
-  prop.ratio = 0.1,
-  timeseries = FALSE,
-  burn_in = 0.3,
-  verbose = FALSE
-)
+yeast_chains <- lapply(1:8, function(chain) {
+  run_bbni(
+    GeneData = yeast_data,
+    prior_para = yeast_prior_para,
+    num_update = 3000,
+    penalty = 0.1,
+    timeseries = FALSE,
+    burn_in = 0.3
+  )
+})
 
 run_end <- Sys.time()
 ```
@@ -455,11 +450,44 @@ The time and number of iterations are outputted below:
 
 # Duration of chain
 cat(
-  "Sampler completed", 10000, "iterations (",
-  nrow(yeast_data) * 10000, "node updates) in",
+  "Sampler completed 8 chains of", 3000, "iterations (",
+  8 * nrow(yeast_data) * 3000, "node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
-#> Sampler completed 10000 iterations ( 140000 node updates) in 2.36 minutes
+#> Sampler completed 8 chains of 3000 iterations ( 336000 node updates) in 25.56 minutes
+```
+
+``` r
+
+chain_probs <- sapply(yeast_chains, function(chain) chain$post_edge_prob)
+yeast_results <- yeast_chains[[1]]
+yeast_results$post_edge_prob[] <- rowMeans(chain_probs)
+
+yeast_edges <- data.frame(
+  from = rep(rownames(yeast_data), each = nrow(yeast_data)),
+  to = rownames(yeast_data),
+  mean = round(rowMeans(chain_probs), 2),
+  lowest = round(apply(chain_probs, 1, min), 2),
+  highest = round(apply(chain_probs, 1, max), 2)
+)
+yeast_edges <- yeast_edges[yeast_edges$mean > 0.05, ]
+print(yeast_edges[order(-yeast_edges$mean), ], row.names = FALSE)
+#>  from    to mean lowest highest
+#>  CLN2  CLN1 1.00   0.99    1.00
+#>  CLB5  CLN1 1.00   1.00    1.00
+#>  CLB5  PDS1 1.00   0.99    1.00
+#>  CLB5  CLB2 1.00   1.00    1.00
+#>  CLB6  CLB2 1.00   0.99    1.00
+#>  CLN3  PDS1 1.00   0.99    1.00
+#>  CLB2  SWI5 1.00   1.00    1.00
+#>  CLB2 CDC20 1.00   1.00    1.00
+#>  CLB2  CLB1 1.00   1.00    1.00
+#>  CLB2 CDC14 0.99   0.99    1.00
+#>  CLB5  CLB6 0.71   0.53    0.88
+#>  CLN2  CLB5 0.56   0.37    0.73
+#>  CLB5  CLN2 0.44   0.27    0.63
+#>  CLB6  CLB5 0.29   0.12    0.47
+#>  CLB2  CLN3 0.10   0.09    0.11
 ```
 
 The results of the MCMC chain are visualized with the following trace
@@ -514,7 +542,7 @@ From here:
   for function-level documentation, and
   [`?bbni_class`](https://anson-li8.github.io/BBNI/reference/bbni_class.md)
   for the S3 methods available on the result object.
-- The simulated example runs 5000 iterations on a 20-node network.
+- The simulated example runs 2000 iterations on a 20-node network.
   Larger networks, noisier data, or higher-precision posterior summaries
   may require significantly more iterations.
 - For user-supplied expression data, format `GeneData` as a binary
@@ -536,8 +564,11 @@ sessionInfo()
 #>   LAPACK version 3.12.1
 #> 
 #> locale:
-#> [1] LC_COLLATE=Spanish_Latin America.utf8  LC_CTYPE=Spanish_Latin America.utf8    LC_MONETARY=Spanish_Latin America.utf8
-#> [4] LC_NUMERIC=C                           LC_TIME=Spanish_Latin America.utf8    
+#> [1] LC_COLLATE=Spanish_Latin America.utf8 
+#> [2] LC_CTYPE=Spanish_Latin America.utf8   
+#> [3] LC_MONETARY=Spanish_Latin America.utf8
+#> [4] LC_NUMERIC=C                          
+#> [5] LC_TIME=Spanish_Latin America.utf8    
 #> 
 #> time zone: America/Chicago
 #> tzcode source: internal
@@ -546,14 +577,10 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] BBNI_0.2.3
+#> [1] BBNI_0.3.0 knitr_1.52
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] compiler_4.6.0    brio_1.1.5        xml2_1.6.0        rdtools_0.1.0     callr_3.7.6       yaml_2.3.12       fastmap_1.2.0    
-#>  [8] R6_2.6.1          commonmark_2.0.0  pak_0.11.1        igraph_2.3.4      knitr_1.52        tibble_3.3.1      desc_1.4.3       
-#> [15] rprojroot_2.1.1   pillar_1.11.1     rlang_1.3.0       testthat_3.3.2    cachem_1.1.0      roxygen2_8.1.1    xfun_0.62        
-#> [22] fs_2.1.0          pkgload_1.5.3     otel_0.2.0        memoise_2.0.1     cli_3.6.6         withr_3.0.3       magrittr_2.0.5   
-#> [29] ps_1.9.3          digest_0.6.39     processx_3.9.0    rstudioapi_0.19.0 devtools_2.5.2    lifecycle_1.0.5   vctrs_0.7.3      
-#> [36] evaluate_1.0.5    glue_1.8.1        sessioninfo_1.2.4 pkgbuild_1.4.8    rmarkdown_2.32    purrr_1.2.2       tools_4.6.0      
-#> [43] usethis_3.2.2     pkgconfig_2.0.3   ellipsis_0.3.3    htmltools_0.5.9
+#>  [1] compiler_4.6.0  magrittr_2.0.5  cli_3.6.6       tools_4.6.0    
+#>  [5] igraph_2.3.4    otel_0.2.0      xfun_0.62       lifecycle_1.0.5
+#>  [9] pkgconfig_2.0.3 rlang_1.3.0     evaluate_1.0.5
 ```
