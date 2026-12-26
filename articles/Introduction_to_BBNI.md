@@ -12,10 +12,10 @@ functions corresponding to each defined node.
 This approach deliberately attempts to compensate for biological noise
 and model uncertainty, two central priorities stated in [Han et
 al. (2014)](https://doi.org/10.1371/journal.pone.0115806). Employing a
-Metropolis-within-Gibbs Markov chain Monte Carlo (MCMC) process, the
-`BBNI` sampler is able to estimate the posterior distribution of valid
-directed acyclic graph (DAG) topologies and their corresponding Boolean
-logic functions.
+Gibbs Markov chain Monte Carlo (MCMC) process that makes no proposals
+and has no accept/reject step, the `BBNI` sampler is able to estimate
+the posterior distribution of valid directed acyclic graph (DAG)
+topologies and their corresponding Boolean logic functions.
 
 This vignette presents an example simulated workflow utilizing the
 package: simulating a noisy dataset from an initial topology and
@@ -181,10 +181,9 @@ cat(
 #> Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes
 ```
 
-As of v0.2.2, the MCMC sampler has been substantially optimized relative
-to the original CRAN release (v0.1.1). Controlled benchmarks show
-roughly a 10-fold speedup for 20-node networks; exact runtimes depend on
-hardware and system load.
+As of v0.3.0, the MCMC sampler has been substantially optimized relative
+to the original CRAN release (v0.1.1). \[Awaiting clean benchmark\];
+exact runtimes depend on hardware and system load.
 
 ## Analyzing the output
 
@@ -280,9 +279,10 @@ plot of chunk trace-plot
 
 Note that the horizontal axis has units of node-level updates rather
 than outer MCMC iterations. The convergence of the log-posterior towards
-the baseline value is an indication of chain success. With statistical
-variation being inevitable, a perfect match with the true topology and
-Boolean functions is not expected from a single posterior sample.
+the baseline value is an indication of chain success. In this run the
+final sample recovers all 29 edges with the right Boolean rules and no
+false edges, though such a perfect match is not guaranteed for every
+run.
 
 ### Final sampled network
 
@@ -330,9 +330,10 @@ cat("...of which function also correct: ", correct_function_final, "out of", tru
 #> ...of which function also correct:  29 out of 29
 ```
 
-Once again, some deviation is reasonable because this comparison uses
-only one sample from the end of the Markov chain. A posterior summary
-across multiple samples may allow a more stable estimate.
+Once again, this describes the final sampled network only: all 29 edges
+are found with the right rules, and there are no false edges. A
+posterior summary across multiple samples may allow a more stable
+estimate.
 
 ### Posterior summarization by Bayesian model averaging
 
@@ -349,8 +350,9 @@ recorded chain to match the burn-in convention used in [Han et
 al. (2014)](https://doi.org/10.1371/journal.pone.0115806)’s own
 simulation studies, instead of
 [`run_bbni()`](https://anson-li8.github.io/BBNI/reference/run_bbni.md)’s
-own default `burn_in` value of 70%. This is to reduce the impact of the
-unpredictability of the arbitrary starting structure. We then retain one
+own default `burn_in` value of 70%. The chain now initiates from a
+network with no edges, so this burn-in period ensures that the retained
+samples are not still dominated by that empty start. We then retain one
 network per outer iteration (every `num.node` node-level updates) to
 account for the strong statistical dependence of within-iteration
 samples. For each directed edge, the posterior inclusion probability is
@@ -457,6 +459,9 @@ cat(
 #> Sampler completed 8 chains of 3000 iterations ( 336000 node updates) in 25.56 minutes
 ```
 
+The table below reports, for each edge, the average probability over the
+eight chains and the lowest and highest values among the chains.
+
 ``` r
 
 chain_probs <- sapply(yeast_chains, function(chain) chain$post_edge_prob)
@@ -490,8 +495,8 @@ print(yeast_edges[order(-yeast_edges$mean), ], row.names = FALSE)
 #>  CLB2  CLN3 0.10   0.09    0.11
 ```
 
-The results of the MCMC chain are visualized with the following trace
-plot and network plot:
+The trace plot below shows the first chain only; the network plot shows
+the average of all eight chains:
 
 ``` r
 
@@ -520,12 +525,17 @@ al. (2014)](https://doi.org/10.1371/journal.pone.0115806) paper’s
 real-data analysis. The model identifies CLB2 as a direct regulator of
 SWI5, matching the paper’s reported finding. It also recovers all three
 “coupled” gene pairs that the original paper specifically mentions —
-CLN1/CLN2, CLB1/CLB2, and CLB5/CLB6 — as directly linked. The original
-paper acknowledges that “12.82% of the links in the reference yeast
-cell-cycle network… are identified in 100% of the posterior samples.”
-Similarly, the inferred network here is intentionally sparse rather than
-dense with interconnected genes. Furthermore, several genes (SIC1, CDH1,
-MCM1) show no high-confidence links in this dataset, reflecting the
+CLN1/CLN2, CLB1/CLB2, and CLB5/CLB6 — as directly linked. Direction is
+not well resolved for the CLB5–CLB6 and CLN2–CLB5 gene pairs. Averaged
+over the eight chains, CLB5 to CLB6 has probability 0.71 and the reverse
+0.29, while CLN2 to CLB5 has 0.56 and the reverse 0.44. Across the eight
+chains, the four directed edges for these two gene pairs differ by up to
+0.36, compared with at most 0.05 for all other edges. The original paper
+acknowledges that “12.82% of the links in the reference yeast cell-cycle
+network… are identified in 100% of the posterior samples.” Similarly,
+the inferred network here is intentionally sparse rather than dense with
+interconnected genes. Furthermore, several genes (SIC1, CDH1, MCM1) show
+no high-confidence links in this dataset, reflecting the
 partial-recovery limitation of real biological data that the original
 authors reported.
 

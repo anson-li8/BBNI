@@ -75,10 +75,11 @@ the directed network topology (including root and non-root nodes) and
 the Boolean transition functions corresponding to each defined node.</p>
 <p>This approach deliberately attempts to compensate for biological
 noise and model uncertainty, two central priorities stated in <a href="https://doi.org/10.1371/journal.pone.0115806" class="external-link">Han et
-al. (2014)</a>. Employing a Metropolis-within-Gibbs Markov chain Monte
-Carlo (MCMC) process, the <code>BBNI</code> sampler is able to estimate
-the posterior distribution of valid directed acyclic graph (DAG)
-topologies and their corresponding Boolean logic functions.</p>
+al. (2014)</a>. Employing a Gibbs Markov chain Monte Carlo (MCMC)
+process that makes no proposals and has no accept/reject step, the
+<code>BBNI</code> sampler is able to estimate the posterior distribution
+of valid directed acyclic graph (DAG) topologies and their corresponding
+Boolean logic functions.</p>
 <p>This vignette presents an example simulated workflow utilizing the
 package: simulating a noisy dataset from an initial topology and
 transition functions, running the implemented MCMC sampler, and
@@ -236,10 +237,9 @@ sampling; it’s left default here to keep the vignette clean.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime</a></span><span class="op">(</span><span class="va">run_end</span>, <span class="va">run_start</span>, units <span class="op">=</span> <span class="st">"mins"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"minutes\n"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes</span></span></code></pre></div>
-<p>As of v0.2.2, the MCMC sampler has been substantially optimized
-relative to the original CRAN release (v0.1.1). Controlled benchmarks
-show roughly a 10-fold speedup for 20-node networks; exact runtimes
-depend on hardware and system load.</p>
+<p>As of v0.3.0, the MCMC sampler has been substantially optimized
+relative to the original CRAN release (v0.1.1). [Awaiting clean
+benchmark]; exact runtimes depend on hardware and system load.</p>
 </div>
 <div class="section level2">
 <h2 id="analyzing-the-output">Analyzing the output<a class="anchor" aria-label="anchor" href="#analyzing-the-output"></a>
@@ -325,9 +325,10 @@ baseline:</p>
 </div>
 <p>Note that the horizontal axis has units of node-level updates rather
 than outer MCMC iterations. The convergence of the log-posterior towards
-the baseline value is an indication of chain success. With statistical
-variation being inevitable, a perfect match with the true topology and
-Boolean functions is not expected from a single posterior sample.</p>
+the baseline value is an indication of chain success. In this run the
+final sample recovers all 29 edges with the right Boolean rules and no
+false edges, though such a perfect match is not guaranteed for every
+run.</p>
 </div>
 <div class="section level3">
 <h3 id="final-sampled-network">Final sampled network<a class="anchor" aria-label="anchor" href="#final-sampled-network"></a>
@@ -369,9 +370,10 @@ Boolean transition functions:</p>
 <span><span class="va">correct_function_final</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">true_edges</span> <span class="op">&amp;</span> <span class="va">final_edges</span> <span class="op">&amp;</span> <span class="op">(</span><span class="va">true_network</span> <span class="op">==</span> <span class="va">final_network</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"...of which function also correct: "</span>, <span class="va">correct_function_final</span>, <span class="st">"out of"</span>, <span class="va">true_positive</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ...of which function also correct:  29 out of 29</span></span></code></pre></div>
-<p>Once again, some deviation is reasonable because this comparison uses
-only one sample from the end of the Markov chain. A posterior summary
-across multiple samples may allow a more stable estimate.</p>
+<p>Once again, this describes the final sampled network only: all 29
+edges are found with the right rules, and there are no false edges. A
+posterior summary across multiple samples may allow a more stable
+estimate.</p>
 </div>
 <div class="section level3">
 <h3 id="posterior-summarization-by-bayesian-model-averaging">Posterior summarization by Bayesian model averaging<a class="anchor" aria-label="anchor" href="#posterior-summarization-by-bayesian-model-averaging"></a>
@@ -387,12 +389,13 @@ warrant costly experimental validation.</p>
 recorded chain to match the burn-in convention used in <a href="https://doi.org/10.1371/journal.pone.0115806" class="external-link">Han et
 al. (2014)</a>’s own simulation studies, instead of
 <code><a href="../reference/run_bbni.html">run_bbni()</a></code>’s own default <code>burn_in</code> value of 70%.
-This is to reduce the impact of the unpredictability of the arbitrary
-starting structure. We then retain one network per outer iteration
-(every <code>num.node</code> node-level updates) to account for the
-strong statistical dependence of within-iteration samples. For each
-directed edge, the posterior inclusion probability is calculated as the
-fraction of retained samples in which that edge appears:</p>
+The chain now initiates from a network with no edges, so this burn-in
+period ensures that the retained samples are not still dominated by that
+empty start. We then retain one network per outer iteration (every
+<code>num.node</code> node-level updates) to account for the strong
+statistical dependence of within-iteration samples. For each directed
+edge, the posterior inclusion probability is calculated as the fraction
+of retained samples in which that edge appears:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">bma_edges</span> <span class="op">&lt;-</span> <span class="va">mcmc_results</span><span class="op">$</span><span class="va">post_edge_prob</span> <span class="op">&gt;</span> <span class="fl">0.5</span></span>
 <span><span class="va">bma_tp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">true_edges</span> <span class="op">&amp;</span> <span class="va">bma_edges</span><span class="op">)</span></span>
@@ -479,6 +482,8 @@ relation to existing biological knowledge.</p>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime</a></span><span class="op">(</span><span class="va">run_end</span>, <span class="va">run_start</span>, units <span class="op">=</span> <span class="st">"mins"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"minutes\n"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Sampler completed 8 chains of 3000 iterations ( 336000 node updates) in 25.56 minutes</span></span></code></pre></div>
+<p>The table below reports, for each edge, the average probability over
+the eight chains and the lowest and highest values among the chains.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">chain_probs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">yeast_chains</span>, <span class="kw">function</span><span class="op">(</span><span class="va">chain</span><span class="op">)</span> <span class="va">chain</span><span class="op">$</span><span class="va">post_edge_prob</span><span class="op">)</span></span>
 <span><span class="va">yeast_results</span> <span class="op">&lt;-</span> <span class="va">yeast_chains</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
@@ -509,8 +514,8 @@ relation to existing biological knowledge.</p>
 <span><span class="co">#&gt;  CLB5  CLN2 0.44   0.27    0.63</span></span>
 <span><span class="co">#&gt;  CLB6  CLB5 0.29   0.12    0.47</span></span>
 <span><span class="co">#&gt;  CLB2  CLN3 0.10   0.09    0.11</span></span></code></pre></div>
-<p>The results of the MCMC chain are visualized with the following trace
-plot and network plot:</p>
+<p>The trace plot below shows the first chain only; the network plot
+shows the average of all eight chains:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Visualize results</span></span>
 <span><span class="fu"><a href="../reference/plot_trace.html">plot_trace</a></span><span class="op">(</span><span class="va">yeast_results</span>, every <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">yeast_data</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -530,7 +535,12 @@ al. (2014)</a> paper’s real-data analysis. The model identifies CLB2 as
 a direct regulator of SWI5, matching the paper’s reported finding. It
 also recovers all three “coupled” gene pairs that the original paper
 specifically mentions — CLN1/CLN2, CLB1/CLB2, and CLB5/CLB6 — as
-directly linked. The original paper acknowledges that “12.82% of the
+directly linked. Direction is not well resolved for the CLB5–CLB6 and
+CLN2–CLB5 gene pairs. Averaged over the eight chains, CLB5 to CLB6 has
+probability 0.71 and the reverse 0.29, while CLN2 to CLB5 has 0.56 and
+the reverse 0.44. Across the eight chains, the four directed edges for
+these two gene pairs differ by up to 0.36, compared with at most 0.05
+for all other edges. The original paper acknowledges that “12.82% of the
 links in the reference yeast cell-cycle network… are identified in 100%
 of the posterior samples.” Similarly, the inferred network here is
 intentionally sparse rather than dense with interconnected genes.

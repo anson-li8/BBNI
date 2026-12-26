@@ -8,7 +8,8 @@ posterior distribution, providing principled uncertainty quantification
 rather than a single point estimate. Method described in Han et al.
 (2014)
 [doi:10.1371/journal.pone.0115806](https://doi.org/10.1371/journal.pone.0115806)
-.
+. The MCMC sampler is a Gibbs sampler and differs from the original
+proposal scheme.
 
 ## See also
 

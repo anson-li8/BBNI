@@ -7,17 +7,19 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Execute Gibbs MCMC Sampler for Boolean Networks — run_bbni"><meta name="description" content="Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\(T\)) and
-Boolean logic transition functions (\(F\)). The algorithm iterates through individual
-network nodes and redraws each node's parent set (at most two parents) together
-with its Boolean rule (stored as codes 1-12 in the transition matrix).
-Each draw is limited to options that follow the DAG constraint and is made with
-probability proportional to their posterior."><meta property="og:description" content="Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
+Boolean logic transition functions (\(F\)). In each iteration, randomly selected
+gene pairs are first jointly updated, followed by individual updates for each gene.
+For every node, the update resamples the node's parent set (at most two parents) together
+with its Boolean rule, stored as codes 1–12 in the transition matrix. Candidate parent-set/rule
+combinations are restricted to those that are consistent with the DAG constraint and are drawn
+from their exact conditional posterior. No proposals or accept/reject steps are needed."><meta property="og:description" content="Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\(T\)) and
-Boolean logic transition functions (\(F\)). The algorithm iterates through individual
-network nodes and redraws each node's parent set (at most two parents) together
-with its Boolean rule (stored as codes 1-12 in the transition matrix).
-Each draw is limited to options that follow the DAG constraint and is made with
-probability proportional to their posterior."></head><body>
+Boolean logic transition functions (\(F\)). In each iteration, randomly selected
+gene pairs are first jointly updated, followed by individual updates for each gene.
+For every node, the update resamples the node's parent set (at most two parents) together
+with its Boolean rule, stored as codes 1–12 in the transition matrix. Candidate parent-set/rule
+combinations are restricted to those that are consistent with the DAG constraint and are drawn
+from their exact conditional posterior. No proposals or accept/reject steps are needed."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -55,11 +57,12 @@ probability proportional to their posterior."></head><body>
     <div class="ref-description section level2">
     <p>Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\(T\)) and
-Boolean logic transition functions (\(F\)). The algorithm iterates through individual
-network nodes and redraws each node's parent set (at most two parents) together
-with its Boolean rule (stored as codes 1-12 in the transition matrix).
-Each draw is limited to options that follow the DAG constraint and is made with
-probability proportional to their posterior.</p>
+Boolean logic transition functions (\(F\)). In each iteration, randomly selected
+gene pairs are first jointly updated, followed by individual updates for each gene.
+For every node, the update resamples the node's parent set (at most two parents) together
+with its Boolean rule, stored as codes 1–12 in the transition matrix. Candidate parent-set/rule
+combinations are restricted to those that are consistent with the DAG constraint and are drawn
+from their exact conditional posterior. No proposals or accept/reject steps are needed.</p>
     </div>
 
     <div class="section level2">

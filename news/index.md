@@ -10,6 +10,8 @@
 - Fixed log_posterior to include the prior on Boolean rules
 - Added a unit test comparing run_bbni() to exact posterior edge
   probabilities
+- Pairs of genes are now resampled jointly, allowing edge directions to
+  change and improving agreement among independent chains
 
 ## BBNI 0.2.3
 
