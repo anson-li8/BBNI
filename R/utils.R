@@ -47,14 +47,15 @@ check_ances_matrix <- function(ances_matrix) {
 #' @param pair Length-2 integer vector of the node indices to redraw.
 #' @param trans_func_matrix Current transition-function matrix, with the rows for
 #'   `pair` zeroed so the pair is excluded from the fixed part.
-#' @param mismatch Per-node mismatch counts. Entries for the two nodes in `pair`
-#'   are ignored; only the sum over the other nodes enters the conditional.
+#' @param mismatch Single number; the total mismatches over all nodes outside
+#'   `pair`. The pair's own counts are set to 0 before the call.
 #' @param n_obs Number of observations per node.
 #' @param noise_prior Length-two numeric vector of Beta parameters for the global
 #'   noise rate.
 #'
 #' @return A two-row matrix, one row per node: columns 1-2 are the sampled
-#'   parents, column 3 the rule code, column 4 the mismatch count.
+#'   parents, column 3 the rule code, column 4 the mismatch count, and column 5
+#'   the score.
 #' @noRd
 draw_pair <- function(choices, pair, trans_func_matrix, mismatch, n_obs, noise_prior) {
   below <- update_ancestor_matrix((trans_func_matrix > 0) * 1)[, pair]

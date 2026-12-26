@@ -221,7 +221,7 @@ correct_function_final <- sum(true_edges & final_edges & (true_network == final_
 cat("...of which function also correct: ", correct_function_final, "out of", true_positive, "\n")
 ```
 
-Once again, here all 29 edges are found with the right rules and there are no false edges, but this is not guaranteed for every run. A posterior summary across multiple samples may allow a more stable estimate.
+Once again, this describes the final sampled network only: all 29 edges are found with the right rules, and there are no false edges. A posterior summary across multiple samples may allow a more stable estimate.
 
 ### Posterior summarization by Bayesian model averaging
 
@@ -294,6 +294,7 @@ cat(
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
 ```
+The table below reports, for each edge, the average probability over the eight chains and the lowest and highest values among the chains.
 ```{r yeast-chains}
 chain_probs <- sapply(yeast_chains, function(chain) chain$post_edge_prob)
 yeast_results <- yeast_chains[[1]]
@@ -321,7 +322,7 @@ plot_bbni(yeast_results, node_names = rownames(yeast_data), threshold = 0.5, lay
 
 Running BBNI on the pooled yeast cell-cycle dataset recovers a biologically consistent subnetwork, matching the specific relationships emphasized in the original [Han et al. (2014)](https://doi.org/10.1371/journal.pone.0115806) paper's real-data analysis.
 The model identifies CLB2 as a direct regulator of SWI5, matching the paper's reported finding. It also recovers all three "coupled" gene pairs that the original paper specifically mentions — CLN1/CLN2, CLB1/CLB2, and CLB5/CLB6 — as directly linked.
-Edge direction is informative: averaged over the eight chains, the posterior probability of CLB5 → CLB6 is 0.71 versus 0.29 for CLB6 → CLB5, and the posterior probability of CLN2 → CLB5 is 0.56 versus 0.44 for CLB5 → CLN2. For these two edges, chain-to-chain variation reaches 0.36, whereas all other edges vary by at most 0.05.
+Direction is not well resolved for the CLB5–CLB6 and CLN2–CLB5 gene pairs. Averaged over the eight chains, CLB5 to CLB6 has probability 0.71 and the reverse 0.29, while CLN2 to CLB5 has 0.56 and the reverse 0.44. Across the eight chains, the four directed edges for these two gene pairs differ by up to 0.36, compared with at most 0.05 for all other edges.
 The original paper acknowledges that "12.82% of the links in the reference yeast cell-cycle network... are identified in 100% of the posterior samples." Similarly, the inferred network here is intentionally sparse rather than dense with interconnected genes. Furthermore, several genes (SIC1, CDH1, MCM1) show no high-confidence links in this dataset, reflecting the partial-recovery limitation of real biological data that the original authors reported.
 
 ## Next steps
