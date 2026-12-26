@@ -134,7 +134,17 @@ cat(
 )
 ```
 
-As of v0.3.0, the MCMC sampler has been substantially optimized relative to the original CRAN release (v0.1.1). [Awaiting clean benchmark]; exact runtimes depend on hardware and system load.
+As of v0.3.0, the MCMC sampler has been substantially optimized relative to the original CRAN release (v0.1.1).
+Runtime was measured on the same simulated data for each network size, using 100 observations, a 10% noise rate, and 200 MCMC iterations per run.
+The table reports the median per-iteration runtime over five runs with distinct random seeds. Speedup is v0.1.1 runtime divided by v0.3.0 runtime.
+
+| Nodes | v0.1.1 (ms) | v0.3.0 (ms) | Speedup |
+|------:|------------:|------------:|--------:|
+| 10    | 29.15       | 10.35       | 2.82x   |
+| 20    | 773.20      | 44.80       | 17.26x  |
+| 40    | 32867.45    | 208.95      | 157.30x |
+
+Speedup increased with network size. Because the sampling algorithm also changed, these values compare per-iteration computational cost rather than time to convergence. Absolute runtimes depend on hardware and system load.
 
 ## Analyzing the output
 
