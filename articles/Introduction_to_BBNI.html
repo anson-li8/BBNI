@@ -238,8 +238,43 @@ sampling; it’s left default here to keep the vignette clean.</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt; Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes</span></span></code></pre></div>
 <p>As of v0.3.0, the MCMC sampler has been substantially optimized
-relative to the original CRAN release (v0.1.1). [Awaiting clean
-benchmark]; exact runtimes depend on hardware and system load.</p>
+relative to the original CRAN release (v0.1.1). Runtime was measured on
+the same simulated data for each network size, using 100 observations, a
+10% noise rate, and 200 MCMC iterations per run. The table reports the
+median per-iteration runtime over five runs with distinct random seeds.
+Speedup is v0.1.1 runtime divided by v0.3.0 runtime.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="right">Nodes</th>
+<th align="right">v0.1.1 (ms)</th>
+<th align="right">v0.3.0 (ms)</th>
+<th align="right">Speedup</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">10</td>
+<td align="right">29.15</td>
+<td align="right">10.35</td>
+<td align="right">2.82x</td>
+</tr>
+<tr class="even">
+<td align="right">20</td>
+<td align="right">773.20</td>
+<td align="right">44.80</td>
+<td align="right">17.26x</td>
+</tr>
+<tr class="odd">
+<td align="right">40</td>
+<td align="right">32867.45</td>
+<td align="right">208.95</td>
+<td align="right">157.30x</td>
+</tr>
+</tbody>
+</table>
+<p>Speedup increased with network size. Because the sampling algorithm
+also changed, these values compare per-iteration computational cost
+rather than time to convergence. Absolute runtimes depend on hardware
+and system load.</p>
 </div>
 <div class="section level2">
 <h2 id="analyzing-the-output">Analyzing the output<a class="anchor" aria-label="anchor" href="#analyzing-the-output"></a>
