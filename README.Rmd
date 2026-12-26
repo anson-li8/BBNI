@@ -39,7 +39,7 @@ devtools::install_github("anson-li8/BBNI")
 
 ## Performance
 
-BBNI's MCMC sampler was significantly optimized after the initial CRAN release. Controlled benchmarks show roughly a 10-fold speedup for 20-node networks; exact runtimes depend on hardware and system load.
+BBNI's MCMC sampler was significantly optimized after the initial CRAN release. [Awaiting clean benchmark]; exact runtimes depend on hardware and system load.
 
 ## Example
 

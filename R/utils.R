@@ -35,6 +35,27 @@ check_ances_matrix <- function(ances_matrix) {
   sum(diag(ances_matrix) == 1)
 }
 
+#' Draw Two Nodes' Parents and Rules Jointly
+#'
+#' Draws the parents and Boolean rules of two nodes jointly from their exact
+#' joint full conditional posterior. Unlike a single-node Gibbs update, this can
+#' reverse an edge's direction in one draw.
+#'
+#' @param choices List of two option matrices, one per node. Each matrix has one
+#'   row per candidate parent-set/rule combination, with its mismatch count and
+#'   log-prior score.
+#' @param pair Length-2 integer vector of the node indices to redraw.
+#' @param trans_func_matrix Current transition-function matrix, with the rows for
+#'   `pair` zeroed so the pair is excluded from the fixed part.
+#' @param mismatch Per-node mismatch counts. Entries for the two nodes in `pair`
+#'   are ignored; only the sum over the other nodes enters the conditional.
+#' @param n_obs Number of observations per node.
+#' @param noise_prior Length-two numeric vector of Beta parameters for the global
+#'   noise rate.
+#'
+#' @return A two-row matrix, one row per node: columns 1-2 are the sampled
+#'   parents, column 3 the rule code, column 4 the mismatch count.
+#' @noRd
 draw_pair <- function(choices, pair, trans_func_matrix, mismatch, n_obs, noise_prior) {
   below <- update_ancestor_matrix((trans_func_matrix > 0) * 1)[, pair]
   below[cbind(pair, 1:2)] <- 1

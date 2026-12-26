@@ -2,11 +2,12 @@
 #'
 #' Executes a Gibbs Markov chain Monte Carlo (MCMC) algorithm to sample
 #' from the joint posterior distribution of Directed Acyclic Graph (DAG) topologies (\eqn{T}{T}) and
-#' Boolean logic transition functions (\eqn{F}{F}). The algorithm iterates through individual
-#' network nodes and redraws each node's parent set (at most two parents) together
-#' with its Boolean rule (stored as codes 1-12 in the transition matrix).
-#' Each draw is limited to options that follow the DAG constraint and is made with
-#' probability proportional to their posterior.
+#' Boolean logic transition functions (\eqn{F}{F}). In each iteration, randomly selected
+#' gene pairs are first jointly updated, followed by individual updates for each gene.
+#' For every node, the update resamples the node's parent set (at most two parents) together
+#' with its Boolean rule, stored as codes 1--12 in the transition matrix. Candidate parent-set/rule
+#' combinations are restricted to those that are consistent with the DAG constraint and are drawn
+#' from their exact conditional posterior. No proposals or accept/reject steps are needed.
 #'
 #' @param GeneData A binary empirical observation matrix (\eqn{G}{G}), where rows represent individual network nodes (genes) and columns represent independent samples or sequential time points.
 #' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(GeneData)} if not specified.)
