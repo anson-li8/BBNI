@@ -48,6 +48,16 @@ test_that("GenerateNetwork produces valid DAGs with a maximum in-degree of 2", {
   }
 })
 
+test_that("GenerateNetwork produces valid two-node networks", {
+  for (seed in 1:20) {
+    set.seed(seed)
+    net <- GenerateNetwork(2)
+    expect_equal(dim(net), c(2, 2))
+    expect_true(all(diag(net) == 0) && sum(net != 0) <= 1)
+    expect_true(all(net %in% c(0, 11, 12)))
+  }
+})
+
 test_that("GenerateNetwork retries on cyclic proposals", {
   assign("bbni_retried", FALSE, envir = .GlobalEnv)
   on.exit({

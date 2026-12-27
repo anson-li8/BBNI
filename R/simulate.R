@@ -32,10 +32,10 @@ GenerateNetwork <- function(num.node) {
     tent_incid_matrix <- matrix(0, nrow = num.node, ncol = num.node)
     tent_trans_matrix <- matrix(0, nrow = num.node, ncol = num.node)
     for (i in 1:num.node) {
-      u1 <- runif(1)
       uu <- 4
+      u1 <- runif(1, max = if (num.node == 2) uu / 10 else 1)
       if (u1 > 1 / 10 && u1 <= uu / 10) {
-        position <- sample(all_nodes[-i], 1)
+        position <- if (num.node == 2) all_nodes[-i] else sample(all_nodes[-i], 1)
         tent_incid_matrix[i, position] <- 1
         u2 <- runif(1)
         if (u2 > 0.5) {
