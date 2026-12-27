@@ -10,22 +10,22 @@
 #' from their exact conditional posterior. No proposals or accept/reject steps are needed.
 #'
 #' @param GeneData A binary empirical observation matrix (\eqn{G}{G}), where rows represent individual network nodes (genes) and columns represent independent samples or sequential time points.
-#' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(GeneData)} if not specified.)
-#' @param SampleSize An integer representing the total number of time points or independent samples in the dataset. Defaults to \code{ncol(GeneData)} if not specified.
-#' @param prior_para A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. Defaults to a flat prior if not specified.
+#' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(GeneData)} if not specified.
+#' @param SampleSize An integer representing the total number of time points or independent samples in the dataset. Must be at least two for time-series data and at least one for independent data. Defaults to \code{ncol(GeneData)} if not specified.
+#' @param prior_para A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. All entries must be strictly positive and finite. Defaults to a flat prior if not specified.
 #' @param num_update An integer representing the total number of MCMC iterations to perform. Defaults to 4000 if not specified.
 #' @param penalty Structural-prior hyperparameter in \eqn{(0, 1]}{(0, 1]}. A value of \code{1} corresponds to a uniform prior over valid network topologies; values below \code{1} apply an edge-count penalty that favors sparser networks. Defaults to 0.1 if not specified.
 #' @param prop.ratio Deprecated. Has no effect and is kept only so that existing code still runs.
 #' @param verbose Logical. If TRUE, prints verbose MCMC iteration progress to the console. Default is FALSE.
-#' @param timeseries Logical. If TRUE, the algorithm assumes a time-series dataset. If FALSE, the algorithm assumes independent samples. Default is TRUE.
+#' @param timeseries Logical. If TRUE, the algorithm assumes a time-series dataset; the likelihood conditions on the first observation and evaluates all nodes from the second observation onward. The first observation remains available as a predictor. If FALSE, the algorithm assumes independent samples. Default is TRUE.
 #' @param burn_in A numeric value between 0 and 1 representing the proportion of initial MCMC samples to discard as burn-in. Defaults to 0.7 if not specified.
 #'
-#' @details Posterior edge probabilities (`post_edge_prob`) are computed from one
-#' thinned sample per outer iteration (a full Gibbs sweep) after discarding
-#' `burn_in`, as designed in the original method paper.
+#' @details Posterior edge probabilities (\code{post_edge_prob}) are computed
+#' from one thinned sample per outer iteration (a full Gibbs sweep) after
+#' discarding \code{burn_in}, as designed in the original method paper.
 #'
-#' @return A list containing the full trajectory of the MCMC chain. Specifically, `networks` (a list of sampled transition function matrices) and `log_posterior` (a numeric vector of log-posterior scores for each iteration). These represent samples drawn from the marginal posterior distribution \eqn{P(T,F|G)}{P(T,F|G)} used for Bayesian model averaging. Additionally, the `post_edge_prob` (matrix of marginal posterior edge probabilities) and `burn_in` ratio are returned in the list.
-#' The result is a classed `bbni` object, so `print()`, `summary()`, and `plot()` methods are available (see `?bbni_class`).
+#' @return A list containing the full trajectory of the MCMC chain. Specifically, \code{networks} (a list of sampled transition function matrices) and \code{log_posterior} (a numeric vector of log-posterior scores for each iteration). These represent samples drawn from the posterior distribution \eqn{P(T,F|G)}{P(T,F|G)} used for Bayesian model averaging. Additionally, the \code{post_edge_prob} (matrix of marginal posterior edge probabilities) and \code{burn_in} ratio are returned in the list.
+#' The result is a classed \code{bbni} object, so \code{print()}, \code{summary()}, and \code{plot()} methods are available (see \code{?bbni_class}).
 #'
 #' @examples
 #' # 1. Define network parameters

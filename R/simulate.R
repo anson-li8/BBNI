@@ -62,19 +62,19 @@ GenerateNetwork <- function(num.node) {
 #' Simulate Boolean Network Observation Dataset
 #'
 #' Simulates a synthetic binary observation dataset (\eqn{G}{G}) based on a given
-#' directed acyclic graph topology with Boolean rules. It starts by running
-#' independent Bernoulli trials on root nodes. The remaining non-root nodes
-#' are calculated based on their assigned Boolean logic functions and parent states.
-#' A pre-generated binary noise matrix is applied via a bitwise XOR operation
-#' to occasionally flip the Boolean outputs, injecting natural biological
-#' noise expected by the model.
+#' directed acyclic graph topology with Boolean rules. Root nodes are generated
+#' from independent Bernoulli trials, and non-root nodes are then computed from
+#' their assigned Boolean logic functions and parent states. For time-series
+#' data, non-root nodes start at zero in the first time point, while root nodes
+#' are drawn from their Bernoulli probabilities.
 #'
 #' @param trans_matrix A square matrix combining the network topology \eqn{T}{T} and integer-coded Boolean logic functions \eqn{F}{F} assigned to each directed edge.
-#' @param SampleSize An integer representing the total number of samples or time points to simulate. Defaults to 50 if not specified.
+#' @param SampleSize An integer representing the total number of samples or time points to simulate. Must be at least two for time-series data and at least one for
+#'   independent data. Defaults to 50 if not specified.
 #' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(trans_matrix)} if not specified.
-#' @param para A numeric vector of baseline success probabilities (\eqn{\theta_i}{\theta_i}) used to generate the expression states of root nodes via independent Bernoulli trials. Defaults to a \code{rep(0.5, nrow(trans_matrix))} if not specified.
+#' @param para A numeric vector of baseline success probabilities (\eqn{\theta_i}{\theta_i}) used to generate the expression states of root nodes via independent Bernoulli trials. Defaults to \code{rep(0.5, nrow(trans_matrix))} if not specified.
 #' @param error A pre-generated binary noise matrix applied to occasionally flip Boolean outputs, injecting natural noise. Defaults to a zero matrix of size \code{nrow(trans_matrix) x SampleSize} if not specified (no noise).
-#' @param timeseries Logical. If TRUE, simulates time-lagged data where child state at time \eqn{t}{t} is determined by parent stated at \eqn{t-1}{t-1}. If FALSE, simulates independent samples where child and parent states are resolved simultaneously. Defaults to TRUE.
+#' @param timeseries Logical. If TRUE, simulates time-lagged data where child state at time \eqn{t}{t} is determined by parent states at \eqn{t-1}{t-1}. If FALSE, simulates independent samples where child and parent states are resolved simultaneously. Defaults to TRUE.
 #'
 #' @return A simulated binary gene expression matrix \eqn{G}{G}, where rows represent individual genes/nodes and columns represent samples.
 #'
