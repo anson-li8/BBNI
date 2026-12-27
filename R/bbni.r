@@ -119,6 +119,9 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
         nrow(prior_para) != num.node + 1 || ncol(prior_para) != 2) {
       stop("'prior_para' must be a numeric matrix with dimensions (num.node + 1) x 2.", call. = FALSE)
     }
+    if (any(!is.finite(prior_para)) || any(prior_para <= 0)) {
+      stop("'prior_para' must have positive finite entries.", call. = FALSE)
+    }
   }
   # validate num_update
   if (!is.numeric(num_update) || length(num_update) != 1 || num_update < 1 || num_update != round(num_update)) {
@@ -128,8 +131,11 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
   if (!is.logical(verbose) || length(verbose) != 1) {
     stop("'verbose' must be TRUE or FALSE.", call. = FALSE)
   }
-  if (!is.logical(timeseries) || length(timeseries) != 1) {
+  if (!is.logical(timeseries) || length(timeseries) != 1 || is.na(timeseries)) {
     stop("'timeseries' must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (timeseries && SampleSize < 2) {
+    stop("'SampleSize' must be at least 2 for time series.", call. = FALSE)
   }
   # validate burn_in
   if (!is.numeric(burn_in) || length(burn_in) != 1 || burn_in < 0 || burn_in >= 1) {

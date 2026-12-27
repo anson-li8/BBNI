@@ -117,8 +117,11 @@ GenerateSample <- function(trans_matrix, SampleSize = 50, num.node = nrow(trans_
   if (!is.matrix(error) || nrow(error) != num.node || ncol(error) != SampleSize || !all(error %in% c(0, 1))) {
     stop("'error' must be a binary (0/1) matrix with dimensions num.node x SampleSize.", call. = FALSE)
   }
-  if (!is.logical(timeseries) || length(timeseries) != 1) {
+  if (!is.logical(timeseries) || length(timeseries) != 1 || is.na(timeseries)) {
     stop("'timeseries' must be TRUE or FALSE.", call. = FALSE)
+  }
+  if (timeseries && SampleSize < 2) {
+    stop("'SampleSize' must be at least 2 for time series.", call. = FALSE)
   }
   node_ances <- matrix(nrow = num.node, ncol = 2)
   GeneData <- matrix(0, nrow = num.node, ncol = SampleSize)
