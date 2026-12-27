@@ -12,6 +12,8 @@
   probabilities
 - Pairs of genes are now resampled jointly, allowing edge directions to
   change and improving agreement among independent chains
+- Time-series likelihoods now treat the initial observation consistently
+- Improved validation to cover new requirements
 
 ## BBNI 0.2.3
 

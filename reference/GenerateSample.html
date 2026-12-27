@@ -6,18 +6,16 @@
     }
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Simulate Boolean Network Observation Dataset — GenerateSample"><meta name="description" content="Simulates a synthetic binary observation dataset (\(G\)) based on a given
-directed acyclic graph topology with Boolean rules. It starts by running
-independent Bernoulli trials on root nodes. The remaining non-root nodes
-are calculated based on their assigned Boolean logic functions and parent states.
-A pre-generated binary noise matrix is applied via a bitwise XOR operation
-to occasionally flip the Boolean outputs, injecting natural biological
-noise expected by the model."><meta property="og:description" content="Simulates a synthetic binary observation dataset (\(G\)) based on a given
-directed acyclic graph topology with Boolean rules. It starts by running
-independent Bernoulli trials on root nodes. The remaining non-root nodes
-are calculated based on their assigned Boolean logic functions and parent states.
-A pre-generated binary noise matrix is applied via a bitwise XOR operation
-to occasionally flip the Boolean outputs, injecting natural biological
-noise expected by the model."></head><body>
+directed acyclic graph topology with Boolean rules. Root nodes are generated
+from independent Bernoulli trials, and non-root nodes are then computed from
+their assigned Boolean logic functions and parent states. For time-series
+data, non-root nodes start at zero in the first time point, while root nodes
+are drawn from their Bernoulli probabilities."><meta property="og:description" content="Simulates a synthetic binary observation dataset (\(G\)) based on a given
+directed acyclic graph topology with Boolean rules. Root nodes are generated
+from independent Bernoulli trials, and non-root nodes are then computed from
+their assigned Boolean logic functions and parent states. For time-series
+data, non-root nodes start at zero in the first time point, while root nodes
+are drawn from their Bernoulli probabilities."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -54,12 +52,11 @@ noise expected by the model."></head><body>
 
     <div class="ref-description section level2">
     <p>Simulates a synthetic binary observation dataset (\(G\)) based on a given
-directed acyclic graph topology with Boolean rules. It starts by running
-independent Bernoulli trials on root nodes. The remaining non-root nodes
-are calculated based on their assigned Boolean logic functions and parent states.
-A pre-generated binary noise matrix is applied via a bitwise XOR operation
-to occasionally flip the Boolean outputs, injecting natural biological
-noise expected by the model.</p>
+directed acyclic graph topology with Boolean rules. Root nodes are generated
+from independent Bernoulli trials, and non-root nodes are then computed from
+their assigned Boolean logic functions and parent states. For time-series
+data, non-root nodes start at zero in the first time point, while root nodes
+are drawn from their Bernoulli probabilities.</p>
     </div>
 
     <div class="section level2">
@@ -83,7 +80,8 @@ noise expected by the model.</p>
 
 
 <dt id="arg-samplesize">SampleSize<a class="anchor" aria-label="anchor" href="#arg-samplesize"></a></dt>
-<dd><p>An integer representing the total number of samples or time points to simulate. Defaults to 50 if not specified.</p></dd>
+<dd><p>An integer representing the total number of samples or time points to simulate. Must be at least two for time-series data and at least one for
+independent data. Defaults to 50 if not specified.</p></dd>
 
 
 <dt id="arg-num-node">num.node<a class="anchor" aria-label="anchor" href="#arg-num-node"></a></dt>
@@ -91,7 +89,7 @@ noise expected by the model.</p>
 
 
 <dt id="arg-para">para<a class="anchor" aria-label="anchor" href="#arg-para"></a></dt>
-<dd><p>A numeric vector of baseline success probabilities (\(\theta_i\)) used to generate the expression states of root nodes via independent Bernoulli trials. Defaults to a <code>rep(0.5, nrow(trans_matrix))</code> if not specified.</p></dd>
+<dd><p>A numeric vector of baseline success probabilities (\(\theta_i\)) used to generate the expression states of root nodes via independent Bernoulli trials. Defaults to <code>rep(0.5, nrow(trans_matrix))</code> if not specified.</p></dd>
 
 
 <dt id="arg-error">error<a class="anchor" aria-label="anchor" href="#arg-error"></a></dt>
@@ -99,7 +97,7 @@ noise expected by the model.</p>
 
 
 <dt id="arg-timeseries">timeseries<a class="anchor" aria-label="anchor" href="#arg-timeseries"></a></dt>
-<dd><p>Logical. If TRUE, simulates time-lagged data where child state at time \(t\) is determined by parent stated at \(t-1\). If FALSE, simulates independent samples where child and parent states are resolved simultaneously. Defaults to TRUE.</p></dd>
+<dd><p>Logical. If TRUE, simulates time-lagged data where child state at time \(t\) is determined by parent states at \(t-1\). If FALSE, simulates independent samples where child and parent states are resolved simultaneously. Defaults to TRUE.</p></dd>
 
 </dl></div>
     <div class="section level2">

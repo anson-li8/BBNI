@@ -1,12 +1,11 @@
 # Simulate Boolean Network Observation Dataset
 
 Simulates a synthetic binary observation dataset (\\G\\) based on a
-given directed acyclic graph topology with Boolean rules. It starts by
-running independent Bernoulli trials on root nodes. The remaining
-non-root nodes are calculated based on their assigned Boolean logic
-functions and parent states. A pre-generated binary noise matrix is
-applied via a bitwise XOR operation to occasionally flip the Boolean
-outputs, injecting natural biological noise expected by the model.
+given directed acyclic graph topology with Boolean rules. Root nodes are
+generated from independent Bernoulli trials, and non-root nodes are then
+computed from their assigned Boolean logic functions and parent states.
+For time-series data, non-root nodes start at zero in the first time
+point, while root nodes are drawn from their Bernoulli probabilities.
 
 ## Usage
 
@@ -31,7 +30,8 @@ GenerateSample(
 - SampleSize:
 
   An integer representing the total number of samples or time points to
-  simulate. Defaults to 50 if not specified.
+  simulate. Must be at least two for time-series data and at least one
+  for independent data. Defaults to 50 if not specified.
 
 - num.node:
 
@@ -42,7 +42,7 @@ GenerateSample(
 
   A numeric vector of baseline success probabilities (\\\theta_i\\) used
   to generate the expression states of root nodes via independent
-  Bernoulli trials. Defaults to a `rep(0.5, nrow(trans_matrix))` if not
+  Bernoulli trials. Defaults to `rep(0.5, nrow(trans_matrix))` if not
   specified.
 
 - error:
@@ -54,7 +54,7 @@ GenerateSample(
 - timeseries:
 
   Logical. If TRUE, simulates time-lagged data where child state at time
-  \\t\\ is determined by parent stated at \\t-1\\. If FALSE, simulates
+  \\t\\ is determined by parent states at \\t-1\\. If FALSE, simulates
   independent samples where child and parent states are resolved
   simultaneously. Defaults to TRUE.
 

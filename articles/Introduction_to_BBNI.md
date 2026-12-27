@@ -64,7 +64,7 @@ plot of chunk simulate-data
 
 # 2. Set Beta prior hyperparameters. Root nodes use Beta(3, 3), defining a prior
 #    mean of 0.5 while also permitting node-specific variation. Final row specifies
-#    hyperparameters for the global noise parameter and satisfies beta1 < beta2.
+#    hyperparameters for the global noise parameter.
 prior_para <- matrix(3, nrow = num_nodes + 1, ncol = 2)
 prior_para[num_nodes + 1, 1] <- 2
 prior_para[num_nodes + 1, 2] <- 100
@@ -122,7 +122,8 @@ distorted using the simulated noise matrix (`error_matrix`).
 For real-world usage, `GeneData` must use the same format: an `n` x `m`
 binary matrix with rows corresponding to nodes, like genes, and columns
 corresponding to observations or sequenced time points. All entries must
-be recorded as binary (0/1) expression states.
+be recorded as binary (0/1) expression states. For time-series data the
+sample size must be at least two; for independent data at least one.
 
 ## Running the MCMC sampler
 
@@ -140,10 +141,16 @@ on the simulated data. The main arguments are:
 - `prior_para` - hyperparameter matrix in which the first `n` rows
   define Beta prior parameters for root-node Bernoulli activation
   probabilities; row `n+1` sets the prior parameters for the global
-  noise rate \\e\\, with the required constraint \\\beta_1 \< \beta_2\\.
+  noise rate \\e\\. All entries must be positive and finite.
 - `burn_in` - numeric value between 0 and 1 representing the proportion
   of initial MCMC samples to discard as burn-in. The leftover samples
   are used to calculate posterior edge probabilities.
+- `timeseries` - logical. When `TRUE`, the likelihood conditions on the
+  first observation and computes likelihood terms for nodes from the
+  second observation onward using parent values from the preceding
+  observation; the first observation remains available as a predictor.
+  When `FALSE`, observations are treated as independent. Default is
+  `TRUE`.
 
 ``` r
 
@@ -178,7 +185,7 @@ cat(
   num_nodes * num_update, "node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
-#> Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes
+#> Sampler completed 2000 iterations ( 40000 node updates) in 1.41 minutes
 ```
 
 As of v0.3.0, the MCMC sampler has been substantially optimized relative
@@ -241,7 +248,7 @@ summary(mcmc_results, threshold = 0.5, n_top = 5)
 #>   Nodes:                 20
 #>   Outer iterations:      2000
 #>   Burn-in ratio:         0.75
-#>   Final log-posterior:   -1249.942
+#>   Final log-posterior:   -1248.572
 #>   Edges with P > 0.50:    29
 #>   Highest-posterior edges (child <- parent):
 #>     N13 <- N1 (P = 1.00)

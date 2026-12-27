@@ -118,7 +118,7 @@ structure and the Boolean transition functions.</p>
 <code class="sourceCode R"><span></span>
 <span><span class="co"># 2. Set Beta prior hyperparameters. Root nodes use Beta(3, 3), defining a prior</span></span>
 <span><span class="co">#    mean of 0.5 while also permitting node-specific variation. Final row specifies</span></span>
-<span><span class="co">#    hyperparameters for the global noise parameter and satisfies beta1 &lt; beta2.</span></span>
+<span><span class="co">#    hyperparameters for the global noise parameter.</span></span>
 <span><span class="va">prior_para</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">3</span>, nrow <span class="op">=</span> <span class="va">num_nodes</span> <span class="op">+</span> <span class="fl">1</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">prior_para</span><span class="op">[</span><span class="va">num_nodes</span> <span class="op">+</span> <span class="fl">1</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">2</span></span>
 <span><span class="va">prior_para</span><span class="op">[</span><span class="va">num_nodes</span> <span class="op">+</span> <span class="fl">1</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fl">100</span></span>
@@ -178,7 +178,8 @@ and then distorted using the simulated noise matrix
 an <code>n</code> x <code>m</code> binary matrix with rows corresponding
 to nodes, like genes, and columns corresponding to observations or
 sequenced time points. All entries must be recorded as binary (0/1)
-expression states.</p>
+expression states. For time-series data the sample size must be at least
+two; for independent data at least one.</p>
 </div>
 <div class="section level2">
 <h2 id="running-the-mcmc-sampler">Running the MCMC sampler<a class="anchor" aria-label="anchor" href="#running-the-mcmc-sampler"></a>
@@ -200,14 +201,20 @@ al. (2014)</a>’s original model. The default value is <code>0.1</code>
 <code>prior_para</code> - hyperparameter matrix in which the first
 <code>n</code> rows define Beta prior parameters for root-node Bernoulli
 activation probabilities; row <code>n+1</code> sets the prior parameters
-for the global noise rate <span class="math inline">\(e\)</span>, with
-the required constraint <span class="math inline">\(\beta_1 &lt;
-\beta_2\)</span>.</li>
+for the global noise rate <span class="math inline">\(e\)</span>. All
+entries must be positive and finite.</li>
 <li>
 <code>burn_in</code> - numeric value between 0 and 1 representing
 the proportion of initial MCMC samples to discard as burn-in. The
 leftover samples are used to calculate posterior edge
 probabilities.</li>
+<li>
+<code>timeseries</code> - logical. When <code>TRUE</code>, the
+likelihood conditions on the first observation and computes likelihood
+terms for nodes from the second observation onward using parent values
+from the preceding observation; the first observation remains available
+as a predictor. When <code>FALSE</code>, observations are treated as
+independent. Default is <code>TRUE</code>.</li>
 </ul>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Define MCMC and prior hyperparameters</span></span>
@@ -236,7 +243,7 @@ sampling; it’s left default here to keep the vignette clean.</p>
 <span>  <span class="va">num_nodes</span> <span class="op">*</span> <span class="va">num_update</span>, <span class="st">"node updates) in"</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime</a></span><span class="op">(</span><span class="va">run_end</span>, <span class="va">run_start</span>, units <span class="op">=</span> <span class="st">"mins"</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>, <span class="st">"minutes\n"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Sampler completed 2000 iterations ( 40000 node updates) in 1.19 minutes</span></span></code></pre></div>
+<span><span class="co">#&gt; Sampler completed 2000 iterations ( 40000 node updates) in 1.41 minutes</span></span></code></pre></div>
 <p>As of v0.3.0, the MCMC sampler has been substantially optimized
 relative to the original CRAN release (v0.1.1). Runtime was measured on
 the same simulated data for each network size, using 100 observations, a
@@ -315,7 +322,7 @@ frame (<code>top_edges</code>) for downstream use:</p>
 <span><span class="co">#&gt;   Nodes:                 20</span></span>
 <span><span class="co">#&gt;   Outer iterations:      2000</span></span>
 <span><span class="co">#&gt;   Burn-in ratio:         0.75</span></span>
-<span><span class="co">#&gt;   Final log-posterior:   -1249.942</span></span>
+<span><span class="co">#&gt;   Final log-posterior:   -1248.572</span></span>
 <span><span class="co">#&gt;   Edges with P &gt; 0.50:    29</span></span>
 <span><span class="co">#&gt;   Highest-posterior edges (child &lt;- parent):</span></span>
 <span><span class="co">#&gt;     N13 &lt;- N1 (P = 1.00)</span></span>

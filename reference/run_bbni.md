@@ -39,19 +39,21 @@ run_bbni(
 - num.node:
 
   An integer representing the total number of network nodes. Defaults to
-  `nrow(GeneData)` if not specified.)
+  `nrow(GeneData)` if not specified.
 
 - SampleSize:
 
   An integer representing the total number of time points or independent
-  samples in the dataset. Defaults to `ncol(GeneData)` if not specified.
+  samples in the dataset. Must be at least two for time-series data and
+  at least one for independent data. Defaults to `ncol(GeneData)` if not
+  specified.
 
 - prior_para:
 
   A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior
   hyperparameters \\\alpha\\ and \\\beta\\ for root node probabilities
-  and the global noise parameter \\e\\. Defaults to a flat prior if not
-  specified.
+  and the global noise parameter \\e\\. All entries must be strictly
+  positive and finite. Defaults to a flat prior if not specified.
 
 - num_update:
 
@@ -77,8 +79,11 @@ run_bbni(
 
 - timeseries:
 
-  Logical. If TRUE, the algorithm assumes a time-series dataset. If
-  FALSE, the algorithm assumes independent samples. Default is TRUE.
+  Logical. If TRUE, the algorithm assumes a time-series dataset; the
+  likelihood conditions on the first observation and evaluates all nodes
+  from the second observation onward. The first observation remains
+  available as a predictor. If FALSE, the algorithm assumes independent
+  samples. Default is TRUE.
 
 - burn_in:
 
@@ -90,7 +95,7 @@ run_bbni(
 A list containing the full trajectory of the MCMC chain. Specifically,
 `networks` (a list of sampled transition function matrices) and
 `log_posterior` (a numeric vector of log-posterior scores for each
-iteration). These represent samples drawn from the marginal posterior
+iteration). These represent samples drawn from the posterior
 distribution \\P(T,F\|G)\\ used for Bayesian model averaging.
 Additionally, the `post_edge_prob` (matrix of marginal posterior edge
 probabilities) and `burn_in` ratio are returned in the list. The result
