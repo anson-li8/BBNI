@@ -237,10 +237,10 @@ plot_trace <- function(results, every = 1) {
     xlab <- if (isTRUE(every == attr(results, "num.node"))) "Outer iteration" else "Thinned sample index"
   }
   plot(logpost, type = "l", col = "darkblue",
-      xlab = xlab,
-      ylab = "Log-Posterior",
-      main = "MCMC Trace Plot",
-      lwd = 1.5)
+       xlab = xlab,
+       ylab = "Log-Posterior",
+       main = "MCMC Trace Plot",
+       lwd = 1.5)
   # add vertical line for burn-in if present
   if (!is.null(results$burn_in)) {
     abline(v = results$burn_in * length(logpost), col = "red", lty = 2)

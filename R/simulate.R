@@ -25,7 +25,6 @@ GenerateNetwork <- function(num.node) {
   if (!is.numeric(num.node) || length(num.node) != 1 || num.node < 2 || num.node != round(num.node)) {
     stop("'num.node' must be a single integer of at least 2.", call. = FALSE)
   }
-  # seems to end up into a nearly infinite loop at higher numbers of num.node, need to fix
   all_nodes <- 1:num.node
   max_draw <- if (num.node == 2) 0.4 else 1
   n_cyclic <- 1

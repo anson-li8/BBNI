@@ -105,4 +105,6 @@ if (!length(args)) {
   worker(args[2], args[3], as.integer(args[4]), args[5], as.numeric(args[-(1:5)]))
 } else if (length(args) == 2) {
   rerun(normalizePath(args, mustWork = TRUE))
-} else stop("Supply both BBNI library directories or neither.")
+} else {
+  stop("Supply both BBNI library directories or neither.")
+}
