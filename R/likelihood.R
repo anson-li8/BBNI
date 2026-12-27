@@ -41,7 +41,7 @@ Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty
   }
   n_nonroot <- length(InOutPair)
   mismatch <- 0
-  gene_row_sums <- rowSums(GeneData)
+  gene_row_sums <- rowSums(GeneData[, idx_child, drop = FALSE])
   if (n_nonroot > 0) {
     for (i in seq_along(InOutPair)) {
       # reduce need of constant list indexing / length calls
@@ -103,9 +103,9 @@ Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty
   succ_count <- numeric()
   succ_prob <- numeric()
   for (i in seq_along(root_node)) {
-    succ_count[i] <- sum(GeneData[root_node[i], ]) + pseudo_count
-    succ_prob[i] <- succ_count[i] / (SampleSize + pseudo_count)
-    RootFactor[i] <- succ_count[i] * log(succ_prob[i]) + (SampleSize + pseudo_count - succ_count[i]) * log(1 - succ_prob[i])
+    succ_count[i] <- gene_row_sums[root_node[i]] + pseudo_count
+    succ_prob[i] <- succ_count[i] / (n_obs + pseudo_count)
+    RootFactor[i] <- succ_count[i] * log(succ_prob[i]) + (n_obs + pseudo_count - succ_count[i]) * log(1 - succ_prob[i])
 
     RootPrior[i] <- (prior_para[root_node[i], 1] - 1) * log(succ_prob[i]) + (prior_para[root_node[i], 2] - 1) * log(1 - succ_prob[i])
   }
@@ -114,7 +114,7 @@ Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty
     post_para <- sum(RootFactor) + sum(RootPrior)
     log_post_model <- 0
     for (i in seq_len(nrow(TRFUM))) {
-      nume <- lbeta(prior_para[i, 1] + gene_row_sums[i], prior_para[i, 2] + SampleSize - gene_row_sums[i])
+      nume <- lbeta(prior_para[i, 1] + gene_row_sums[i], prior_para[i, 2] + n_obs - gene_row_sums[i])
       deno <- lbeta(prior_para[i, 1], prior_para[i, 2])
       log_post_model <- log_post_model + nume - deno
     }
@@ -129,7 +129,7 @@ Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty
     log_post_model <- 0
     for (i in seq_along(root_node)) {
       index <- root_node[i]
-      nume <- lbeta(prior_para[index, 1] + gene_row_sums[index], prior_para[index, 2] + SampleSize - gene_row_sums[index])
+      nume <- lbeta(prior_para[index, 1] + gene_row_sums[index], prior_para[index, 2] + n_obs - gene_row_sums[index])
       deno <- lbeta(prior_para[index, 1], prior_para[index, 2])
       log_post_model <- log_post_model + nume - deno
     }

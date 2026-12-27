@@ -140,8 +140,8 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
   children <- GeneData[, seq_len(n_obs) + SampleSize - n_obs, drop = FALSE] == 1
   choices <- list()
   for (i in seq_len(num.node)) {
-    ones <- sum(GeneData[i, ])
-    root_score <- lbeta(prior_para[i, 1] + ones, prior_para[i, 2] + SampleSize - ones) - lbeta(prior_para[i, 1], prior_para[i, 2])
+    ones <- sum(children[i, ])
+    root_score <- lbeta(prior_para[i, 1] + ones, prior_para[i, 2] + n_obs - ones) - lbeta(prior_para[i, 1], prior_para[i, 2])
     node_choices <- list(c(0, 0, 0, 0, root_score))
     for (a in seq_len(num.node)[-i]) {
       p <- parents[a, ]
