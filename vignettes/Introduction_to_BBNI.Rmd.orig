@@ -264,6 +264,20 @@ compare_layout <- igraph::layout_with_fr(compare_graph)
 plot_bbni(mcmc_results, true_network = true_network, threshold = 0.5, layout = compare_layout)
 ```
 
+## Comparison with other methods
+
+The comparison uses 180 simulated time-series datasets, covering 10 or 20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An edge is counted as found when its estimated probability exceeds 0.5, and the table reports averages over all datasets. Tabu search and hill climbing return a single network, so their edges are either present or absent. The script and scores can be found in the [benchmarks folder](https://github.com/anson-li8/BBNI/tree/master/benchmarks).
+
+| Method        | Precision | Recall | F1    |
+|:--------------|----------:|-------:|------:|
+| BBNI          |     0.988 |  0.923 | 0.950 |
+| Lagged BDe    |     0.933 |  0.909 | 0.916 |
+| Best-Fit      |     0.828 |  0.959 | 0.886 |
+| Tabu search   |     0.858 |  0.842 | 0.846 |
+| Hill climbing |     0.859 |  0.817 | 0.833 |
+
+BBNI had the highest F1 and precision in this benchmark, while Best-Fit had higher recall. These data were simulated under BBNI's own assumptions, which favors BBNI. In a separate test with gene-specific noise or genes having three parents, BBNI had a lower F1 than lagged BDe because it missed more true edges, but still added very few false ones.
+
 ## Application to real-world biological data
 
 The workflow above uses simulated data so that the inferred network can be compared with a known ground truth. For empirical biological data, the same inference procedure can be applied with an expression matrix that is both binary and in the required `num.node` x `SampleSize` format. Since true topology is generally unknown in real applications, posterior edge-inclusion probabilities, convergence assessment, and biological plausibility should be emphasized over direct recovery metrics.
