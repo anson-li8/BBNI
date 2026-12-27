@@ -51,7 +51,8 @@ sample_size <- 110
 # 1. Generate random DAG topology (T) and associated Boolean transition functions (F)
 true_network <- GenerateNetwork(num.node = num_nodes)
 # visualize "true" synthetic topology before inference
-true_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((true_network > 0) * 1), mode = "directed")) # for graph reproducibility
+true_graph <- igraph::graph_from_adjacency_matrix(t((true_network > 0) * 1), mode = "directed")
+true_layout <- igraph::layout_with_fr(true_graph) # for graph reproducibility
 plot_network(true_network, layout = true_layout)
 ```
 
@@ -312,7 +313,8 @@ The final sampled network can be visualized as follows:
 ``` r
 
 final_network <- tail(mcmc_results$networks, 1)[[1]]
-final_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((final_network > 0) * 1), mode = "directed")) # for graph reproducibility
+final_graph <- igraph::graph_from_adjacency_matrix(t((final_network > 0) * 1), mode = "directed")
+final_layout <- igraph::layout_with_fr(final_graph) # for graph reproducibility
 plot_network(final_network, layout = final_layout)
 ```
 
@@ -405,14 +407,39 @@ are shown as dashed lines:
 ``` r
 
 # ensure reproducibility of visualization
-combined_adj_layout <- ((mcmc_results$post_edge_prob > 0.5) | (true_network > 0)) * 1
-compare_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t(combined_adj_layout), mode = "directed"))
+all_edges <- (bma_edges | true_edges) * 1
+compare_graph <- igraph::graph_from_adjacency_matrix(t(all_edges), mode = "directed")
+compare_layout <- igraph::layout_with_fr(compare_graph)
 plot_bbni(mcmc_results, true_network = true_network, threshold = 0.5, layout = compare_layout)
 ```
 
 ![plot of chunk visualize-network](figures/visualize-network-1.png)
 
 plot of chunk visualize-network
+
+## Comparison with other methods
+
+The comparison uses 180 simulated time-series datasets, covering 10 or
+20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An edge
+is counted as found when its estimated probability exceeds 0.5, and the
+table reports averages over all datasets. Tabu search and hill climbing
+return a single network, so their edges are either present or absent.
+The script and scores can be found in the [benchmarks
+folder](https://github.com/anson-li8/BBNI/tree/master/benchmarks).
+
+| Method        | Precision | Recall |    F1 |
+|:--------------|----------:|-------:|------:|
+| BBNI          |     0.988 |  0.923 | 0.950 |
+| Lagged BDe    |     0.933 |  0.909 | 0.916 |
+| Best-Fit      |     0.828 |  0.959 | 0.886 |
+| Tabu search   |     0.858 |  0.842 | 0.846 |
+| Hill climbing |     0.859 |  0.817 | 0.833 |
+
+BBNI had the highest F1 and precision in this benchmark, while Best-Fit
+had higher recall. These data were simulated under BBNI’s own
+assumptions, which favors BBNI. In a separate test with gene-specific
+noise or genes having three parents, BBNI had a lower F1 than lagged BDe
+because it missed more true edges, but still added very few false ones.
 
 ## Application to real-world biological data
 
@@ -532,7 +559,8 @@ plot of chunk yeast-trace
 
 ``` r
 
-yeast_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((yeast_results$post_edge_prob > 0.5) * 1), mode = "directed")) # for graph reproducibility
+yeast_graph <- igraph::graph_from_adjacency_matrix(t((yeast_results$post_edge_prob > 0.5) * 1), mode = "directed")
+yeast_layout <- igraph::layout_with_fr(yeast_graph) # for graph reproducibility
 plot_bbni(yeast_results, node_names = rownames(yeast_data), threshold = 0.5, layout = yeast_layout)
 ```
 

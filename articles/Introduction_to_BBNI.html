@@ -109,7 +109,8 @@ structure and the Boolean transition functions.</p>
 <span><span class="co"># 1. Generate random DAG topology (T) and associated Boolean transition functions (F)</span></span>
 <span><span class="va">true_network</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/GenerateNetwork.html">GenerateNetwork</a></span><span class="op">(</span>num.node <span class="op">=</span> <span class="va">num_nodes</span><span class="op">)</span></span>
 <span><span class="co"># visualize "true" synthetic topology before inference</span></span>
-<span><span class="va">true_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">true_network</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
+<span><span class="va">true_graph</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">true_network</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span></span>
+<span><span class="va">true_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="va">true_graph</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
 <span><span class="fu"><a href="../reference/plot_network.html">plot_network</a></span><span class="op">(</span><span class="va">true_network</span>, layout <span class="op">=</span> <span class="va">true_layout</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="figures/simulate-data-1.png" alt="plot of chunk simulate-data"><div class="figcaption">plot of chunk simulate-data</div>
@@ -377,7 +378,8 @@ though such a perfect match is not guaranteed for every run.</p>
 <p>The final sampled network can be visualized as follows:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">final_network</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="va">mcmc_results</span><span class="op">$</span><span class="va">networks</span>, <span class="fl">1</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span><span class="va">final_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">final_network</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
+<span><span class="va">final_graph</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">final_network</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span></span>
+<span><span class="va">final_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="va">final_graph</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
 <span><span class="fu"><a href="../reference/plot_network.html">plot_network</a></span><span class="op">(</span><span class="va">final_network</span>, layout <span class="op">=</span> <span class="va">final_layout</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="figures/view-results-1.png" alt="plot of chunk view-results"><div class="figcaption">plot of chunk view-results</div>
@@ -460,13 +462,71 @@ posterior probabilities above 50% are inferred, and missed true edges
 are shown as dashed lines:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># ensure reproducibility of visualization</span></span>
-<span><span class="va">combined_adj_layout</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="op">(</span><span class="va">mcmc_results</span><span class="op">$</span><span class="va">post_edge_prob</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">|</span> <span class="op">(</span><span class="va">true_network</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span></span>
-<span><span class="va">compare_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">combined_adj_layout</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">all_edges</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">bma_edges</span> <span class="op">|</span> <span class="va">true_edges</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span></span>
+<span><span class="va">compare_graph</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="va">all_edges</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span></span>
+<span><span class="va">compare_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="va">compare_graph</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/plot_bbni.html">plot_bbni</a></span><span class="op">(</span><span class="va">mcmc_results</span>, true_network <span class="op">=</span> <span class="va">true_network</span>, threshold <span class="op">=</span> <span class="fl">0.5</span>, layout <span class="op">=</span> <span class="va">compare_layout</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="figures/visualize-network-1.png" alt="plot of chunk visualize-network"><div class="figcaption">plot of chunk visualize-network</div>
 </div>
 </div>
+</div>
+<div class="section level2">
+<h2 id="comparison-with-other-methods">Comparison with other methods<a class="anchor" aria-label="anchor" href="#comparison-with-other-methods"></a>
+</h2>
+<p>The comparison uses 180 simulated time-series datasets, covering 10
+or 20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An
+edge is counted as found when its estimated probability exceeds 0.5, and
+the table reports averages over all datasets. Tabu search and hill
+climbing return a single network, so their edges are either present or
+absent. The script and scores can be found in the <a href="https://github.com/anson-li8/BBNI/tree/master/benchmarks" class="external-link">benchmarks
+folder</a>.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Method</th>
+<th align="right">Precision</th>
+<th align="right">Recall</th>
+<th align="right">F1</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">BBNI</td>
+<td align="right">0.988</td>
+<td align="right">0.923</td>
+<td align="right">0.950</td>
+</tr>
+<tr class="even">
+<td align="left">Lagged BDe</td>
+<td align="right">0.933</td>
+<td align="right">0.909</td>
+<td align="right">0.916</td>
+</tr>
+<tr class="odd">
+<td align="left">Best-Fit</td>
+<td align="right">0.828</td>
+<td align="right">0.959</td>
+<td align="right">0.886</td>
+</tr>
+<tr class="even">
+<td align="left">Tabu search</td>
+<td align="right">0.858</td>
+<td align="right">0.842</td>
+<td align="right">0.846</td>
+</tr>
+<tr class="odd">
+<td align="left">Hill climbing</td>
+<td align="right">0.859</td>
+<td align="right">0.817</td>
+<td align="right">0.833</td>
+</tr>
+</tbody>
+</table>
+<p>BBNI had the highest F1 and precision in this benchmark, while
+Best-Fit had higher recall. These data were simulated under BBNI’s own
+assumptions, which favors BBNI. In a separate test with gene-specific
+noise or genes having three parents, BBNI had a lower F1 than lagged BDe
+because it missed more true edges, but still added very few false
+ones.</p>
 </div>
 <div class="section level2">
 <h2 id="application-to-real-world-biological-data">Application to real-world biological data<a class="anchor" aria-label="anchor" href="#application-to-real-world-biological-data"></a>
@@ -567,7 +627,8 @@ shows the average of all eight chains:</p>
 <img src="figures/yeast-trace-1.png" alt="plot of chunk yeast-trace"><div class="figcaption">plot of chunk yeast-trace</div>
 </div>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">yeast_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">yeast_results</span><span class="op">$</span><span class="va">post_edge_prob</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
+<code class="sourceCode R"><span><span class="va">yeast_graph</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/graph_from_adjacency_matrix.html" class="external-link">graph_from_adjacency_matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="op">(</span><span class="va">yeast_results</span><span class="op">$</span><span class="va">post_edge_prob</span> <span class="op">&gt;</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">*</span> <span class="fl">1</span><span class="op">)</span>, mode <span class="op">=</span> <span class="st">"directed"</span><span class="op">)</span></span>
+<span><span class="va">yeast_layout</span> <span class="op">&lt;-</span> <span class="fu">igraph</span><span class="fu">::</span><span class="fu"><a href="https://r.igraph.org/reference/layout_with_fr.html" class="external-link">layout_with_fr</a></span><span class="op">(</span><span class="va">yeast_graph</span><span class="op">)</span> <span class="co"># for graph reproducibility</span></span>
 <span><span class="fu"><a href="../reference/plot_bbni.html">plot_bbni</a></span><span class="op">(</span><span class="va">yeast_results</span>, node_names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">yeast_data</span><span class="op">)</span>, threshold <span class="op">=</span> <span class="fl">0.5</span>, layout <span class="op">=</span> <span class="va">yeast_layout</span><span class="op">)</span></span></code></pre></div>
 <div class="float">
 <img src="figures/yeast-plot-1.png" alt="plot of chunk yeast-plot"><div class="figcaption">plot of chunk yeast-plot</div>
