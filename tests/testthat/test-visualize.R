@@ -18,6 +18,25 @@ test_that("plot_bbni runs without error and returns invisible igraph", {
   expect_true(inherits(p, "igraph"))
 })
 
+test_that("plot_bbni uses the same strict edge cutoff as summary", {
+  res <- get_small_results()
+  res$post_edge_prob[] <- 0
+  res$post_edge_prob[1:3, 1] <- c(1, 0.5, 1)
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  for (cutoff in c(0, 0.5, 1)) {
+    invisible(capture.output(s <- summary(res, threshold = cutoff)))
+    g <- plot_bbni(res, threshold = cutoff)
+    expect_equal(igraph::ecount(g), s$n_strong_edges)
+  }
+  truth <- matrix(0, 4, 4)
+  truth[2, 1] <- 11
+  g <- plot_bbni(res, true_network = truth)
+  expect_equal(igraph::ecount(g), 2)
+  edges <- igraph::as_edgelist(g, names = FALSE)
+  expect_equal(igraph::E(g)$lty[edges[, 2] == 2], 2)
+})
+
 test_that("plot_bbni with true_network color coding", {
   res <- get_small_results()
   true_net <- GenerateNetwork(num.node = 4)

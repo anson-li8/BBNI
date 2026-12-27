@@ -53,7 +53,8 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
     res <- Reduce(`+`, lapply(networks, function(m) (m > 0) * 1)) / length(networks)
   }
   # Filter probability matrix based on threshold
-  adj_matrix <- ifelse(res >= threshold, 1, 0)
+  adj_matrix <- ifelse(res > threshold, 1, 0)
+  diag(adj_matrix) <- 0
   num_nodes <- nrow(res)
 
   # Validate node_names and true_network BEFORE reaching dimnames
@@ -96,6 +97,7 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
   # if ground truth provided, color-code to show model performance
   if (!is.null(true_network)) {
     true_adj <- (true_network > 0) * 1
+    diag(true_adj) <- 0
     combined_adj <- (adj_matrix | true_adj) * 1
     g <- igraph::graph_from_adjacency_matrix(t(combined_adj), mode = "directed")
     edges <- igraph::as_edgelist(g, names = FALSE)
@@ -112,13 +114,13 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
     e_lty[is_true & !is_inf] <- 2               # Dashed for missed edges
     igraph::E(g)$color <- e_colors
     igraph::E(g)$lty <- e_lty
-    main_title <- paste("Inferred vs True Network (Threshold >=", threshold, ")")
+    main_title <- paste0("Inferred vs True Network (P > ", threshold, ")")
   } else {
     # default plotting w/o ground truth
     g <- igraph::graph_from_adjacency_matrix(t(adj_matrix), mode = "directed")
     igraph::E(g)$color <- "darkgray"
     igraph::E(g)$lty <- 1
-    main_title <- paste("Inferred Network (Threshold >=", threshold, ")")
+    main_title <- paste0("Inferred Network (P > ", threshold, ")")
   }
   # plot graph
     # Capture extra arguments (like layout)
@@ -231,9 +233,13 @@ plot_trace <- function(results, every = 1) {
     stop("'every' must be a single positive integer.", call. = FALSE)
   }
   logpost <- results$log_posterior
-  if (every > 1) logpost <- logpost[seq(1, length(logpost), by = every)]
+  xlab <- "Node-level update"
+  if (every > 1) {
+    logpost <- logpost[seq(1, length(logpost), by = every)]
+    xlab <- if (isTRUE(every == attr(results, "num.node"))) "Outer iteration" else "Thinned sample index"
+  }
   plot(logpost, type = "l", col = "darkblue",
-      xlab = if (every == 1) "Node-level update" else "Outer iteration",
+      xlab = xlab,
       ylab = "Log-Posterior",
       main = "MCMC Trace Plot",
       lwd = 1.5)
