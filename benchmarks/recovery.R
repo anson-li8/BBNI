@@ -1,8 +1,12 @@
 # From benchmarks/: Rscript --vanilla recovery.R
 # Full rerun: Rscript --vanilla recovery.R --rerun (needs BoolNet, bnlearn and BiDAG)
+# Robustness rerun: Rscript --vanilla recovery.R --rerun-robustness
 methods <- c("BBNI", "lagBDe", "bestfit", "tabu", "hc")
 design <- expand.grid(noise = c(0.05, 0.1, 0.2), samples = c(50, 100, 200), genes = c(10, 20), rep = 1:10)
 design$id <- seq_len(nrow(design))
+scenarios <- c("baseline", "gene_noise", "three_parents")
+robustness_design <- expand.grid(scenario = scenarios, rep = 1:20, stringsAsFactors = FALSE)
+robustness_design$id <- seq_len(nrow(robustness_design))
 
 make_data <- function(n, m, noise_rate, seed) {
   set.seed(seed)
@@ -32,6 +36,50 @@ make_data <- function(n, m, noise_rate, seed) {
   noise <- matrix(rbinom(n * m, 1, noise_rate), n, m)
   gene_data <- BBNI::GenerateSample(network, SampleSize = m, num.node = n, para = rep(0.5, n), error = noise)
   list(gene_data = gene_data, network = network)
+}
+
+# Scenarios share seeds; gene_noise and three_parents each violate one BBNI assumption
+make_robustness_data <- function(scenario, seed) {
+  set.seed(seed)
+  n <- 10
+  m <- 100
+  shuffled <- sample.int(n)
+  parents <- vector("list", n)
+  for (node in 3:n) {
+    n_parents <- if (node %% 3 == 0) 1 else 2
+    parents[[node]] <- sample.int(node - 1, n_parents)
+  }
+  if (scenario == "three_parents") {
+    for (node in 7:8) {
+      unused <- setdiff(1:(node - 1), parents[[node]])
+      parents[[node]] <- c(parents[[node]], unused[1])
+    }
+  }
+  gene_data <- matrix(rbinom(n * m, 1, 0.5), n, m)
+  noise_draw <- matrix(runif(n * m), n, m)
+  network <- matrix(0, n, n)
+  for (node in 3:n) {
+    network[node, parents[[node]]] <- 1
+    n_parents <- length(parents[[node]])
+    if (n_parents == 1) {
+      rule <- "copy"
+    } else if (n_parents == 3) {
+      rule <- "majority"
+    } else if (node %% 3 == 1) {
+      rule <- "and"
+    } else {
+      rule <- "xor"
+    }
+    n_on <- colSums(gene_data[parents[[node]], -m, drop = FALSE])
+    expected <- switch(rule, copy = n_on == 1, and = n_on == 2, xor = n_on == 1, majority = n_on >= 2)
+    noise_rate <- 0.1
+    if (scenario == "gene_noise") {
+      noise_rate <- if (node %% 2 == 0) 0.02 else 0.18
+    }
+    is_flipped <- noise_draw[node, -1] < noise_rate
+    gene_data[node, -1] <- as.numeric(expected != is_flipped)
+  }
+  list(gene_data = gene_data[shuffled, ], network = network[shuffled, shuffled])
 }
 
 fit_bbni <- function(gene_data) {
@@ -106,11 +154,9 @@ fit_bnlearn <- function(gene_data, search) {
   edges
 }
 
-run_case <- function(id) {
-  setting <- design[id, ]
-  simulated <- make_data(setting$genes, setting$samples, setting$noise, 472000 + id)
+score_methods <- function(simulated, seed) {
   gene_data <- simulated$gene_data
-  set.seed(482000 + id)
+  set.seed(seed)
   fits <- list(
     BBNI = fit_bbni(gene_data),
     lagBDe = fit_lagged_bde(gene_data),
@@ -126,61 +172,102 @@ run_case <- function(id) {
     tp <- sum(found_edges & true_edges)
     fp <- sum(found_edges & !true_edges)
     fn <- sum(!found_edges & true_edges)
-    scores <- rbind(scores, data.frame(setting, method, tp, fp, fn))
+    scores <- rbind(scores, data.frame(method, tp, fp, fn))
   }
   scores
 }
 
-rerun <- function() {
-  file <- format(Sys.time(), "recovery-%Y%m%d-%H%M%S.csv")
-  for (id in design$id) {
-    cat(file, "dataset", id, "of", nrow(design), "\n")
-    write.table(run_case(id), file, sep = ",", row.names = FALSE, col.names = id == 1, append = id > 1)
+run_case <- function(id) {
+  setting <- design[id, ]
+  simulated <- make_data(setting$genes, setting$samples, setting$noise, 472000 + id)
+  data.frame(setting, score_methods(simulated, 482000 + id), row.names = NULL)
+}
+
+run_robustness_case <- function(id) {
+  setting <- robustness_design[id, ]
+  data_seed <- 491000 + setting$rep
+  simulated <- make_robustness_data(setting$scenario, data_seed)
+  fit_seed <- data_seed + 10000 * match(setting$scenario, scenarios)
+  data.frame(setting, score_methods(simulated, fit_seed), row.names = NULL)
+}
+
+rerun <- function(name, ids, run_one) {
+  file <- paste0(name, format(Sys.time(), "-%Y%m%d-%H%M%S.csv"))
+  for (id in ids) {
+    cat(file, "dataset", id, "of", length(ids), "\n")
+    write.table(run_one(id), file, sep = ",", row.names = FALSE, col.names = id == 1, append = id > 1)
   }
   file
 }
 
-summarize <- function(file) {
+read_scores <- function(file, ids) {
   scores <- read.csv(file)
-  stopifnot(nrow(scores) == nrow(design) * length(methods), all(table(scores$id, scores$method) == 1),
-            setequal(scores$method, methods), all(scores$tp + scores$fn > 0))
+  stopifnot(nrow(scores) == length(ids) * length(methods), all(table(scores$id, scores$method) == 1),
+            setequal(scores$id, ids), setequal(scores$method, methods), all(scores$tp + scores$fn > 0))
   scores$method <- factor(scores$method, methods)
   scores$precision <- scores$tp / (scores$tp + scores$fp)
   scores$recall <- scores$tp / (scores$tp + scores$fn)
   scores$f1 <- 2 * scores$tp / (2 * scores$tp + scores$fp + scores$fn)
-  cat("Mean precision, recall and F1\n")
-  print(aggregate(cbind(precision, recall, f1) ~ method, scores, mean), digits = 4)
-  cat("\nMean F1 by setting\n")
-  setting_f1 <- tapply(scores$f1, scores[c("genes", "samples", "noise", "method")], mean)
-  print(ftable(setting_f1), digits = 3)
+  scores
+}
 
-  # Resample whole datasets within each setting
+# Resample whole datasets within each group
+compare_methods <- function(scores, groups) {
   n_boot <- 10000
   set.seed(492001)
   resampled_ids <- NULL
-  for (ids in split(design$id, design[c("genes", "samples", "noise")])) {
+  for (ids in groups) {
     draws <- sample(ids, length(ids) * n_boot, replace = TRUE)
     resampled_ids <- rbind(resampled_ids, matrix(draws, ncol = n_boot))
   }
   f1 <- tapply(scores$f1, list(scores$id, scores$method), mean)
   comparison <- NULL
   for (other in methods[-1]) {
-    f1_gain <- f1[, "BBNI"] - f1[, other]
-    boot_means <- colMeans(matrix(f1_gain[resampled_ids], ncol = n_boot))
+    all_gains <- f1[, "BBNI"] - f1[, other]
+    boot_means <- colMeans(matrix(all_gains[resampled_ids], ncol = n_boot))
     interval <- quantile(boot_means, c(0.025, 0.975))
+    f1_gain <- all_gains[unlist(groups)]
     row <- data.frame(other, difference = mean(f1_gain), lower = interval[1], upper = interval[2],
                       wins = sum(f1_gain > 0), ties = sum(f1_gain == 0), losses = sum(f1_gain < 0))
     comparison <- rbind(comparison, row)
   }
+  comparison
+}
+
+summarize <- function(file) {
+  scores <- read_scores(file, design$id)
+  cat("Mean precision, recall and F1\n")
+  print(aggregate(cbind(precision, recall, f1) ~ method, scores, mean), digits = 4)
+  cat("\nMean F1 by setting\n")
+  setting_f1 <- tapply(scores$f1, scores[c("genes", "samples", "noise", "method")], mean)
+  print(ftable(setting_f1), digits = 3)
   cat("\nBBNI minus other method, F1\n")
+  settings <- split(design$id, design[c("genes", "samples", "noise")])
+  print(compare_methods(scores, settings), digits = 3, row.names = FALSE)
+}
+
+summarize_robustness <- function(file) {
+  scores <- read_scores(file, robustness_design$id)
+  cat("Robustness: mean precision, recall and F1\n")
+  print(aggregate(cbind(precision, recall, f1) ~ method + scenario, scores, mean), digits = 4)
+  comparison <- NULL
+  for (scenario in scenarios) {
+    ids <- robustness_design$id[robustness_design$scenario == scenario]
+    comparison <- rbind(comparison, data.frame(scenario, compare_methods(scores, list(ids))))
+  }
+  cat("\nRobustness: BBNI minus other method, F1\n")
   print(comparison, digits = 3, row.names = FALSE)
 }
 
 args <- commandArgs(TRUE)
 if (!length(args)) {
   summarize("recovery.csv")
+  cat("\n")
+  summarize_robustness("robustness.csv")
 } else if (identical(args, "--rerun")) {
-  summarize(rerun())
+  summarize(rerun("recovery", design$id, run_case))
+} else if (identical(args, "--rerun-robustness")) {
+  summarize_robustness(rerun("robustness", robustness_design$id, run_robustness_case))
 } else {
-  stop("Use --rerun or no arguments.")
+  stop("Use --rerun, --rerun-robustness or no arguments.")
 }
