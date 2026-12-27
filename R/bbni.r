@@ -142,95 +142,130 @@ run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(Gene
     stop("'burn_in' must be a single numeric value in [0, 1).", call. = FALSE)
   }
   n_obs <- if (timeseries) SampleSize - 1 else SampleSize
-  parents <- GeneData[, seq_len(n_obs), drop = FALSE] == 1
-  children <- GeneData[, seq_len(n_obs) + SampleSize - n_obs, drop = FALSE] == 1
+  parent_states <- GeneData[, seq_len(n_obs), drop = FALSE] == 1
+  child_states <- GeneData[, seq_len(n_obs) + SampleSize - n_obs, drop = FALSE] == 1
+  noise_prior <- prior_para[num.node + 1, ]
+  one_parent_score <- log(penalty) - log(2)
+  two_parent_score <- 2 * log(penalty) - log(10)
   choices <- list()
-  for (i in seq_len(num.node)) {
-    ones <- sum(children[i, ])
-    root_score <- lbeta(prior_para[i, 1] + ones, prior_para[i, 2] + n_obs - ones) - lbeta(prior_para[i, 1], prior_para[i, 2])
+  for (node in seq_len(num.node)) {
+    child <- child_states[node, ]
+    n_ones <- sum(child)
+    root_score <- lbeta(prior_para[node, 1] + n_ones, prior_para[node, 2] + n_obs - n_ones) -
+      lbeta(prior_para[node, 1], prior_para[node, 2])
     node_choices <- list(c(0, 0, 0, 0, root_score))
-    for (a in seq_len(num.node)[-i]) {
-      p <- parents[a, ]
-      wrong <- sum(p != children[i, ])
-      node_choices[[length(node_choices) + 1]] <- cbind(a, a, 11:12, c(wrong, n_obs - wrong), log(penalty) - log(2))
-      for (b in setdiff(seq_len(num.node), c(seq_len(a), i))) {
-        q <- parents[b, ]
-        rules <- rbind(p & q, !(p & q), p | q, !(p | q), !p | q, p | !q, !p & q, p & !q, xor(p, q), !xor(p, q))
-        wrong <- rowSums(rules != rep(children[i, ], each = 10))
-        node_choices[[length(node_choices) + 1]] <- cbind(a, b, 1:10, wrong, 2 * log(penalty) - log(10))
+    for (parent1 in seq_len(num.node)) {
+      if (parent1 == node) next
+      state1 <- parent_states[parent1, ]
+      n_mismatch <- sum(state1 != child)
+      one_parent <- cbind(parent1, parent1, 11:12, c(n_mismatch, n_obs - n_mismatch), one_parent_score)
+      node_choices[[length(node_choices) + 1]] <- one_parent
+      for (parent2 in seq_len(num.node)) {
+        if (parent2 <= parent1 || parent2 == node) next
+        state2 <- parent_states[parent2, ]
+        predictions <- rbind(
+          state1 & state2,
+          !(state1 & state2),
+          state1 | state2,
+          !(state1 | state2),
+          !state1 | state2,
+          state1 | !state2,
+          !state1 & state2,
+          state1 & !state2,
+          xor(state1, state2),
+          !xor(state1, state2)
+        )
+        n_mismatch <- rowSums(predictions != rep(child, each = 10))
+        two_parents <- cbind(parent1, parent2, 1:10, n_mismatch, two_parent_score)
+        node_choices[[length(node_choices) + 1]] <- two_parents
       }
     }
-    choices[[i]] <- do.call(rbind, node_choices)
+    choices[[node]] <- do.call(rbind, node_choices)
+    colnames(choices[[node]]) <- c("parent1", "parent2", "rule", "mismatches", "score")
   }
   trans_func_matrix <- matrix(0, nrow = num.node, ncol = num.node)
-  mismatch <- numeric(num.node)
-  Trans_Func_Matrix <- list(trans_func_matrix) # Matrix: Transition Function Matrix for the whole chain
-  aa <- Error_LLH(GeneData = GeneData, SampleSize = SampleSize, num.node = num.node, prior_para = prior_para, penalty = penalty, TRFUM = trans_func_matrix, timeseries = timeseries)
-  all_logpost <- aa[[1]][length(aa[[1]])]
-  iter <- 1
+  node_mismatches <- numeric(num.node)
+  networks <- list(trans_func_matrix)
+  llh <- Error_LLH(
+    TRFUM = trans_func_matrix, GeneData = GeneData, SampleSize = SampleSize, num.node = num.node,
+    prior_para = prior_para, penalty = penalty, timeseries = timeseries
+  )
+  log_posterior <- llh[[1]][length(llh[[1]])]
+  step <- 1
   if (verbose) {
     # initialize progress bar
     cat("Running BBNI MCMC Sampling...\n")
-    pb <- txtProgressBar(min = 0, max = num_update, style = 3)
+    progress_bar <- txtProgressBar(min = 0, max = num_update, style = 3)
   }
-  for (ii in 1:num_update) { # run ii full rounds, with each round of num.node times
+  for (iteration in 1:num_update) {
     update_order <- sample.int(num.node, num.node, replace = FALSE)
-    for (p in seq_len(num.node %/% 2)) {
-      pair <- update_order[c(2 * p - 1, 2 * p)]
+    for (k in seq_len(num.node %/% 2)) {
+      pair <- update_order[c(2 * k - 1, 2 * k)]
       trans_func_matrix[pair, ] <- 0
-      mismatch[pair] <- 0
-      picks <- draw_pair(choices[pair], pair, trans_func_matrix, sum(mismatch), n_obs, prior_para[num.node + 1, ])
+      node_mismatches[pair] <- 0
+      new_choices <- draw_pair(choices[pair], pair, trans_func_matrix, sum(node_mismatches), n_obs, noise_prior)
       for (j in 1:2) {
-        trans_func_matrix[pair[j], picks[j, 1:2]] <- picks[j, 3]
-        mismatch[pair[j]] <- picks[j, 4]
+        parents <- new_choices[j, c("parent1", "parent2")]
+        trans_func_matrix[pair[j], parents] <- new_choices[j, "rule"]
+        node_mismatches[pair[j]] <- new_choices[j, "mismatches"]
       }
     }
-    for (k in seq_along(update_order)) { #   consider the updating node g_k
+    for (node in update_order) {
       if (verbose) {
         # update progress bar
-        setTxtProgressBar(pb, ii)
+        setTxtProgressBar(progress_bar, iteration)
       }
-      node <- update_order[k]
       trans_func_matrix[node, ] <- 0
-      mismatch[node] <- 0
-      ances_matrix <- update_ancestor_matrix((trans_func_matrix > 0) * 1)
-      legal <- c(TRUE, ances_matrix[, node] == 0)
-      choice <- choices[[node]]
-      choice <- choice[legal[choice[, 1] + 1] & legal[choice[, 2] + 1], , drop = FALSE]
-      errors <- sum(mismatch) + choice[, 4]
-      total <- (sum(rowSums(trans_func_matrix) > 0) + (choice[, 1] > 0)) * n_obs
-      score <- choice[, 5] + lbeta(errors + prior_para[num.node + 1, 1], total - errors + prior_para[num.node + 1, 2])
-      pick <- choice[sample.int(nrow(choice), 1, prob = exp(score - max(score))), ]
-      trans_func_matrix[node, pick[1:2]] <- pick[3]
-      mismatch[node] <- pick[4]
-      iter <- iter + 1
-      aa <- Error_LLH(GeneData = GeneData, SampleSize = SampleSize, num.node = num.node, prior_para = prior_para, penalty = penalty, TRFUM = trans_func_matrix, timeseries = timeseries)
-      all_logpost[iter] <- aa[[1]][length(aa[[1]])]
-      Trans_Func_Matrix[[iter]] <- trans_func_matrix
-    } # end of updating
-  } # end of num_update
+      node_mismatches[node] <- 0
+      ancestors <- update_ancestor_matrix((trans_func_matrix > 0) * 1)
+      allowed <- c(TRUE, ancestors[, node] == 0)
+      node_choices <- choices[[node]]
+      is_allowed <- allowed[node_choices[, "parent1"] + 1] & allowed[node_choices[, "parent2"] + 1]
+      node_choices <- node_choices[is_allowed, , drop = FALSE]
+      total_mismatches <- sum(node_mismatches) + node_choices[, "mismatches"]
+      n_nonroot <- sum(rowSums(trans_func_matrix) > 0) + (node_choices[, "parent1"] > 0)
+      n_predictions <- n_nonroot * n_obs
+      score <- node_choices[, "score"] +
+        lbeta(total_mismatches + noise_prior[1], n_predictions - total_mismatches + noise_prior[2])
+      picked <- sample.int(nrow(node_choices), 1, prob = exp(score - max(score)))
+      new_choice <- node_choices[picked, ]
+      trans_func_matrix[node, new_choice[c("parent1", "parent2")]] <- new_choice["rule"]
+      node_mismatches[node] <- new_choice["mismatches"]
+      step <- step + 1
+      llh <- Error_LLH(
+        TRFUM = trans_func_matrix, GeneData = GeneData, SampleSize = SampleSize, num.node = num.node,
+        prior_para = prior_para, penalty = penalty, timeseries = timeseries
+      )
+      log_posterior[step] <- llh[[1]][length(llh[[1]])]
+      networks[[step]] <- trans_func_matrix
+    }
+  }
   # thin to one sample per completed outer iteration (a full Gibbs sweep)
   keep_iter <- seq(floor(burn_in * num_update) + 1L, num_update)
-  post_samples <- Trans_Func_Matrix[num.node * keep_iter + 1L]
+  post_samples <- networks[num.node * keep_iter + 1L]
   # calculate the posterior probability of each edge
-  post_edge_prob <- Reduce(`+`, lapply(post_samples, function(m) (m > 0) * 1)) / length(post_samples)
+  edge_count <- matrix(0, nrow = num.node, ncol = num.node)
+  for (network in post_samples) {
+    edge_count <- edge_count + (network > 0)
+  }
+  post_edge_prob <- edge_count / length(post_samples)
   rownames(post_edge_prob) <- rownames(GeneData)
   colnames(post_edge_prob) <- rownames(GeneData)
   # return results as a list with attributes
-  out <- list(
-    networks = Trans_Func_Matrix,
-    log_posterior = all_logpost,
+  result <- list(
+    networks = networks,
+    log_posterior = log_posterior,
     post_edge_prob = post_edge_prob,
     burn_in = burn_in
   )
-  attr(out, "num.node") <- num.node
-  attr(out, "SampleSize") <- SampleSize
-  attr(out, "num_update") <- num_update
-  attr(out, "timeseries") <- timeseries
+  attr(result, "num.node") <- num.node
+  attr(result, "SampleSize") <- SampleSize
+  attr(result, "num_update") <- num_update
+  attr(result, "timeseries") <- timeseries
   # set class for the output object
-  class(out) <- "bbni"
+  class(result) <- "bbni"
   if (verbose) {
-    print(out)
+    print(result)
   }
-  return(out)
+  return(result)
 }

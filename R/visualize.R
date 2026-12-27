@@ -44,18 +44,21 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
   if (!is.numeric(threshold) || length(threshold) != 1 || threshold < 0 || threshold > 1) {
     stop("'threshold' must be a single numeric value in [0, 1].", call. = FALSE)
   }
-  # Extract list of networks and calculate posterior probabilities (res)
+  # Extract list of networks and calculate posterior probabilities
   if (!is.null(results$post_edge_prob)) {
-    res <- results$post_edge_prob
+    edge_prob <- results$post_edge_prob
   } else {
     # fallback by manually calculate
-    networks <- results$networks
-    res <- Reduce(`+`, lapply(networks, function(m) (m > 0) * 1)) / length(networks)
+    edge_count <- 0
+    for (network in results$networks) {
+      edge_count <- edge_count + (network > 0)
+    }
+    edge_prob <- edge_count / length(results$networks)
   }
   # Filter probability matrix based on threshold
-  adj_matrix <- ifelse(res > threshold, 1, 0)
+  adj_matrix <- ifelse(edge_prob > threshold, 1, 0)
   diag(adj_matrix) <- 0
-  num_nodes <- nrow(res)
+  num_nodes <- nrow(edge_prob)
 
   # Validate node_names and true_network BEFORE reaching dimnames
   if (!is.null(node_names) && (!is.character(node_names) || length(node_names) != num_nodes)) {
@@ -68,16 +71,17 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
 
   # Assign node names if provided, otherwise default to N1, N2...
   if (is.null(node_names)) {
-    colnames(adj_matrix) <- rownames(adj_matrix) <- paste0("N", 1:num_nodes)
-    vsize <- 12   # short N-labels: keep current look
-    lcex  <- 0.7
+    node_names <- paste0("N", 1:num_nodes)
+    node_size <- 12   # short N-labels: keep current look
+    label_size <- 0.7
   } else {
-    colnames(adj_matrix) <- rownames(adj_matrix) <- node_names
-    vsize <- 20   # real gene names (e.g. CDC20), bigger circle + smaller text so labels fit
-    lcex  <- 0.6
+    node_size <- 20   # real gene names (e.g. CDC20), bigger circle + smaller text so labels fit
+    label_size <- 0.6
   }
+  rownames(adj_matrix) <- node_names
+  colnames(adj_matrix) <- node_names
   # get functions for inferred edges
-  inf_func_matrix <- matrix(0, num_nodes, num_nodes)
+  inferred_rules <- matrix(0, num_nodes, num_nodes)
   # filter out burn-in samples so function inference isn't polluted by early chain states
   total_samples <- length(results$networks)
   burn_in_ratio <- if (!is.null(results$burn_in)) results$burn_in else 0
@@ -86,54 +90,48 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
   for (i in 1:num_nodes) {
     for (j in 1:num_nodes) {
       if (adj_matrix[i, j] == 1) {
-        vals <- sapply(post_samples, `[` , i, j)
-        vals <- vals[vals > 0]
-        if (length(vals) > 0) {
-          inf_func_matrix[i, j] <- as.integer(names(which.max(table(vals))))
+        sampled_rules <- sapply(post_samples, function(network) network[i, j])
+        sampled_rules <- sampled_rules[sampled_rules > 0]
+        if (length(sampled_rules) > 0) {
+          rule_counts <- table(sampled_rules)
+          inferred_rules[i, j] <- as.integer(names(which.max(rule_counts)))
         }
       }
     }
   }
   # if ground truth provided, color-code to show model performance
   if (!is.null(true_network)) {
-    true_adj <- (true_network > 0) * 1
-    diag(true_adj) <- 0
-    combined_adj <- (adj_matrix | true_adj) * 1
-    g <- igraph::graph_from_adjacency_matrix(t(combined_adj), mode = "directed")
-    edges <- igraph::as_edgelist(g, names = FALSE)
-    idx <- cbind(edges[, 2], edges[, 1])
-    is_true <- true_adj[idx] == 1
-    is_inf  <- adj_matrix[idx] == 1
-    is_correct_func <- (true_network[idx] == inf_func_matrix[idx])
-    e_colors <- rep("darkgray", igraph::ecount(g))
-    e_colors[is_true & is_inf & is_correct_func] <- "darkgreen"   # True Positive
-    e_colors[is_true & is_inf & !is_correct_func] <- "darkorange" # True Positive, but wrong function
-    e_colors[!is_true & is_inf] <- "firebrick"  # False Positive
-    e_colors[is_true & !is_inf] <- "gray70"     # False Negative (Missed)
-    e_lty <- rep(1, igraph::ecount(g))
-    e_lty[is_true & !is_inf] <- 2               # Dashed for missed edges
-    igraph::E(g)$color <- e_colors
-    igraph::E(g)$lty <- e_lty
+    true_edges <- (true_network > 0) * 1
+    diag(true_edges) <- 0
+    all_edges <- (adj_matrix | true_edges) * 1
+    graph <- igraph::graph_from_adjacency_matrix(t(all_edges), mode = "directed")
+    edge_list <- igraph::as_edgelist(graph, names = FALSE)
+    child_parent <- cbind(edge_list[, 2], edge_list[, 1])
+    is_true <- true_edges[child_parent] == 1
+    is_inferred <- adj_matrix[child_parent] == 1
+    is_correct_rule <- true_network[child_parent] == inferred_rules[child_parent]
+    edge_colors <- rep("darkgray", igraph::ecount(graph))
+    edge_colors[is_true & is_inferred & is_correct_rule] <- "darkgreen"   # True Positive
+    edge_colors[is_true & is_inferred & !is_correct_rule] <- "darkorange" # True Positive, but wrong function
+    edge_colors[!is_true & is_inferred] <- "firebrick"  # False Positive
+    edge_colors[is_true & !is_inferred] <- "gray70"     # False Negative (Missed)
+    edge_types <- rep(1, igraph::ecount(graph))
+    edge_types[is_true & !is_inferred] <- 2             # Dashed for missed edges
+    igraph::E(graph)$color <- edge_colors
+    igraph::E(graph)$lty <- edge_types
     main_title <- paste0("Inferred vs True Network (P > ", threshold, ")")
   } else {
     # default plotting w/o ground truth
-    g <- igraph::graph_from_adjacency_matrix(t(adj_matrix), mode = "directed")
-    igraph::E(g)$color <- "darkgray"
-    igraph::E(g)$lty <- 1
+    graph <- igraph::graph_from_adjacency_matrix(t(adj_matrix), mode = "directed")
+    igraph::E(graph)$color <- "darkgray"
+    igraph::E(graph)$lty <- 1
     main_title <- paste0("Inferred Network (P > ", threshold, ")")
   }
   # plot graph
-    # Capture extra arguments (like layout)
-  dots <- list(...)
-  # plot graph
-  do.call(igraph::plot.igraph, c(list(g,
-    vertex.size = vsize,
-    vertex.color = "lightblue",
-    vertex.label.color = "black",
-    vertex.label.cex = lcex,
-    edge.arrow.size = 0.4,
-    edge.curved = 0.1,
-    main = main_title), dots))
+  igraph::plot.igraph(graph, vertex.size = node_size, vertex.color = "lightblue",
+                      vertex.label.color = "black", vertex.label.cex = label_size,
+                      edge.arrow.size = 0.4, edge.curved = 0.1,
+                      main = main_title, ...)
   # add legend if ground truth was provided
   if (!is.null(true_network)) {
     legend("bottomleft",
@@ -142,7 +140,7 @@ plot_bbni <- function(results, threshold = 0.5, node_names = NULL, true_network 
            lty = c(1, 1, 1, 2), lwd = 2, bty = "n", cex = 0.8)
   }
   # return graph object invisibly in case user wants to manipulate it further
-  invisible(g)
+  invisible(graph)
 }
 
 #' Plot a Single Boolean Network
@@ -181,16 +179,16 @@ plot_network <- function(trans_matrix, node_names = NULL, ...) {
   adj_matrix <- (trans_matrix > 0) * 1
   num_nodes <- nrow(adj_matrix)
   if (is.null(node_names)) {
-    colnames(adj_matrix) <- rownames(adj_matrix) <- paste0("N", 1:num_nodes)
-  } else {
-    colnames(adj_matrix) <- rownames(adj_matrix) <- node_names
+    node_names <- paste0("N", 1:num_nodes)
   }
-  g <- igraph::graph_from_adjacency_matrix(t(adj_matrix), mode = "directed")
-  igraph::plot.igraph(g, vertex.size = 20, vertex.color = "lightblue",
+  rownames(adj_matrix) <- node_names
+  colnames(adj_matrix) <- node_names
+  graph <- igraph::graph_from_adjacency_matrix(t(adj_matrix), mode = "directed")
+  igraph::plot.igraph(graph, vertex.size = 20, vertex.color = "lightblue",
                       vertex.label.color = "black", vertex.label.cex = 0.8,
                       edge.arrow.size = 0.5, edge.color = "darkgray",
                       main = "Network Topology", ...)
-  invisible(g)
+  invisible(graph)
 }
 
 #' Plot MCMC Trace for BBNI

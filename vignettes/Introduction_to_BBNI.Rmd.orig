@@ -41,7 +41,8 @@ sample_size <- 110
 # 1. Generate random DAG topology (T) and associated Boolean transition functions (F)
 true_network <- GenerateNetwork(num.node = num_nodes)
 # visualize "true" synthetic topology before inference
-true_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((true_network > 0) * 1), mode = "directed")) # for graph reproducibility
+true_graph <- igraph::graph_from_adjacency_matrix(t((true_network > 0) * 1), mode = "directed")
+true_layout <- igraph::layout_with_fr(true_graph) # for graph reproducibility
 plot_network(true_network, layout = true_layout)
 
 # 2. Set Beta prior hyperparameters. Root nodes use Beta(3, 3), defining a prior
@@ -205,7 +206,8 @@ The final sampled network can be visualized as follows:
 
 ```{r view-results}
 final_network <- tail(mcmc_results$networks, 1)[[1]]
-final_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((final_network > 0) * 1), mode = "directed")) # for graph reproducibility
+final_graph <- igraph::graph_from_adjacency_matrix(t((final_network > 0) * 1), mode = "directed")
+final_layout <- igraph::layout_with_fr(final_graph) # for graph reproducibility
 plot_network(final_network, layout = final_layout)
 ```
 
@@ -256,8 +258,9 @@ The following plot compares the true network and the BMA consensus network. Edge
 
 ```{r visualize-network, fig.width=10, fig.height=6}
 # ensure reproducibility of visualization
-combined_adj_layout <- ((mcmc_results$post_edge_prob > 0.5) | (true_network > 0)) * 1
-compare_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t(combined_adj_layout), mode = "directed"))
+all_edges <- (bma_edges | true_edges) * 1
+compare_graph <- igraph::graph_from_adjacency_matrix(t(all_edges), mode = "directed")
+compare_layout <- igraph::layout_with_fr(compare_graph)
 plot_bbni(mcmc_results, true_network = true_network, threshold = 0.5, layout = compare_layout)
 ```
 
@@ -327,7 +330,8 @@ The trace plot below shows the first chain only; the network plot shows the aver
 plot_trace(yeast_results, every = nrow(yeast_data))
 ```
 ```{r yeast-plot, fig.width=10, fig.height=6}
-yeast_layout <- igraph::layout_with_fr(igraph::graph_from_adjacency_matrix(t((yeast_results$post_edge_prob > 0.5) * 1), mode = "directed")) # for graph reproducibility
+yeast_graph <- igraph::graph_from_adjacency_matrix(t((yeast_results$post_edge_prob > 0.5) * 1), mode = "directed")
+yeast_layout <- igraph::layout_with_fr(yeast_graph) # for graph reproducibility
 plot_bbni(yeast_results, node_names = rownames(yeast_data), threshold = 0.5, layout = yeast_layout)
 ```
 

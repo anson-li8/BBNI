@@ -19,130 +19,67 @@
 #' @noRd
 Error_LLH <- function(TRFUM, GeneData, SampleSize, num.node, prior_para, penalty, timeseries = TRUE) {
   if (timeseries) {
-    idx_child <- 2:SampleSize
-    idx_parent <- 1:(SampleSize - 1)
+    child_cols <- 2:SampleSize
+    parent_cols <- 1:(SampleSize - 1)
   } else {
-    idx_child <- 1:SampleSize
-    idx_parent <- 1:SampleSize
+    child_cols <- 1:SampleSize
+    parent_cols <- 1:SampleSize
   }
-  n_obs <- length(idx_child)
-  # speedup. vectorized row processing w/ pre-allocated memory instead of nested loops
-  # drops time complexity from O(N^2) -> O(N)
-  n <- nrow(TRFUM)
-  row_has_parent <- rowSums(TRFUM != 0) > 0
-  root_node <- which(!row_has_parent)
-  nonroot_rows <- which(row_has_parent)
-  InOutPair <- vector("list", length(nonroot_rows))
-  for (idx in seq_along(nonroot_rows)) {
-    i <- nonroot_rows[idx]
-    jj <- which(TRFUM[i, ] != 0)
-    p <- TRFUM[i, jj]
-    InOutPair[[idx]] <- c(i, jj, p[length(p)])
-  }
-  n_nonroot <- length(InOutPair)
-  mismatch <- 0
-  gene_row_sums <- rowSums(GeneData[, idx_child, drop = FALSE])
-  if (n_nonroot > 0) {
-    for (i in seq_along(InOutPair)) {
-      # reduce need of constant list indexing / length calls
-      pair <- InOutPair[[i]]
-      rule <- pair[length(pair)]
-      out_node <- pair[1]
-      child <- GeneData[out_node, idx_child]
-      # handle node extraction based on the rule threshold
-      if (rule <= 10) {
-        parent1 <- GeneData[pair[2], idx_parent]
-        parent2 <- GeneData[pair[3], idx_parent]
-      } else {
-        parent1 <- GeneData[pair[2], idx_parent]
-      }
-      # switch case
-      mismatch <- mismatch + switch(rule,
-      # 1
-      sum(bitwXor(child, bitwAnd(parent1, parent2))),
-      # 2
-      sum(bitwXor(child, 1 - bitwAnd(parent1, parent2))),
-      # 3
-      sum(bitwXor(child, bitwOr(parent1, parent2))),
-      # 4
-      sum(bitwXor(child, 1 - bitwOr(parent1, parent2))),
-      # 5
-      sum(bitwXor(child, bitwOr(1 - parent1, parent2))),
-      # 6
-      sum(bitwXor(child, bitwOr(parent1, 1 - parent2))),
-      # 7
-      sum(bitwXor(child, bitwAnd(1 - parent1, parent2))),
-      # 8
-      sum(bitwXor(child, bitwAnd(parent1, 1 - parent2))),
-      # 9
-      sum(bitwXor(child, bitwXor(parent1, parent2))),
-      # 10
-      sum(bitwXor(child, 1 - bitwXor(parent1, parent2))),
-      # 11
-      sum(bitwXor(child, parent1)),
-      # 12
-      sum(bitwXor(child, 1 - parent1))
-      )
-    }
+  n_obs <- length(child_cols)
+  noise_prior <- prior_para[num.node + 1, ]
+  has_parent <- rowSums(TRFUM != 0) > 0
+  root_nodes <- which(!has_parent)
+  nonroot_nodes <- which(has_parent)
+  n_nonroot <- length(nonroot_nodes)
+  n_mismatch <- 0
+  for (node in nonroot_nodes) {
+    parents <- which(TRFUM[node, ] != 0)
+    rule <- TRFUM[node, parents[1]]
+    predicted <- apply_boolean_rule(rule, GeneData[parents, parent_cols, drop = FALSE])
+    n_mismatch <- n_mismatch + sum(GeneData[node, child_cols] != predicted)
   }
   pseudo_count <- 0.0001
-  raw_mismatch <- mismatch
-  mismatch <- raw_mismatch + pseudo_count
-  # use effective observation count for noise calculations
+  n_ones <- rowSums(GeneData[, child_cols, drop = FALSE])
+  RootFactor <- numeric(length(root_nodes))
+  RootPrior <- numeric(length(root_nodes))
+  on_prob <- numeric(length(root_nodes))
+  log_post_model <- 0
+  for (i in seq_along(root_nodes)) {
+    node <- root_nodes[i]
+    on_count <- n_ones[node] + pseudo_count
+    on_prob[i] <- on_count / (n_obs + pseudo_count)
+    RootFactor[i] <- on_count * log(on_prob[i]) + (n_obs + pseudo_count - on_count) * log(1 - on_prob[i])
+    RootPrior[i] <- (prior_para[node, 1] - 1) * log(on_prob[i]) + (prior_para[node, 2] - 1) * log(1 - on_prob[i])
+    log_post_model <- log_post_model +
+      lbeta(prior_para[node, 1] + n_ones[node], prior_para[node, 2] + n_obs - n_ones[node]) -
+      lbeta(prior_para[node, 1], prior_para[node, 2])
+  }
   if (n_nonroot > 0) {
-    Perror <- mismatch / (n_nonroot * n_obs + pseudo_count)
-    ErrorFactor <- mismatch * log(Perror) + (n_nonroot * n_obs - mismatch + pseudo_count) * log(1 - Perror)
-    ErrorPrior <- (prior_para[num.node + 1, 1] - 1) * log(Perror) + (prior_para[num.node + 1, 2] - 1) * log(1 - Perror)
-  } else {
-    Perror <- NA
-    ErrorFactor <- NA
-    ErrorPrior <- 0
-  }
-  RootFactor <- numeric()
-  RootPrior <- numeric()
-  succ_count <- numeric()
-  succ_prob <- numeric()
-  for (i in seq_along(root_node)) {
-    succ_count[i] <- gene_row_sums[root_node[i]] + pseudo_count
-    succ_prob[i] <- succ_count[i] / (n_obs + pseudo_count)
-    RootFactor[i] <- succ_count[i] * log(succ_prob[i]) + (n_obs + pseudo_count - succ_count[i]) * log(1 - succ_prob[i])
-
-    RootPrior[i] <- (prior_para[root_node[i], 1] - 1) * log(succ_prob[i]) + (prior_para[root_node[i], 2] - 1) * log(1 - succ_prob[i])
-  }
-  if (n_nonroot == 0) { # all nodes are root nodes
-    likelihood <- sum(RootFactor)
-    post_para <- sum(RootFactor) + sum(RootPrior)
-    log_post_model <- 0
-    for (i in seq_len(nrow(TRFUM))) {
-      nume <- lbeta(prior_para[i, 1] + gene_row_sums[i], prior_para[i, 2] + n_obs - gene_row_sums[i])
-      deno <- lbeta(prior_para[i, 1], prior_para[i, 2])
-      log_post_model <- log_post_model + nume - deno
-    }
-    log_post_model <- log_post_model + length(TRFUM[TRFUM>0]) * log(penalty)
-    ErrorFactor <- NA
-    Perror <- NA
-    mismatch <- NA
-  }
-  if (n_nonroot > 0) { # exist non root nodes
+    n_predictions <- n_nonroot * n_obs
+    mismatch <- n_mismatch + pseudo_count
+    Perror <- mismatch / (n_predictions + pseudo_count)
+    ErrorFactor <- mismatch * log(Perror) + (n_predictions - mismatch + pseudo_count) * log(1 - Perror)
+    ErrorPrior <- (noise_prior[1] - 1) * log(Perror) + (noise_prior[2] - 1) * log(1 - Perror)
     likelihood <- ErrorFactor + sum(RootFactor)
     post_para <- ErrorFactor + sum(RootFactor) + sum(RootPrior) + ErrorPrior
-    log_post_model <- 0
-    for (i in seq_along(root_node)) {
-      index <- root_node[i]
-      nume <- lbeta(prior_para[index, 1] + gene_row_sums[index], prior_para[index, 2] + n_obs - gene_row_sums[index])
-      deno <- lbeta(prior_para[index, 1], prior_para[index, 2])
-      log_post_model <- log_post_model + nume - deno
-    }
-    noise_nume <- lbeta(raw_mismatch + prior_para[num.node + 1, 1], n_nonroot * n_obs - raw_mismatch + prior_para[num.node + 1, 2])
-    noise_deno <- lbeta(prior_para[num.node + 1, 1], prior_para[num.node + 1, 2])
-    log_post_model <- log_post_model + noise_nume - noise_deno
-    log_post_model <- log_post_model + length(TRFUM[TRFUM>0]) * log(penalty)
-    log_post_model <- log_post_model - sum(log(c(1, 2, 10))[rowSums(TRFUM > 0) + 1])
+    log_post_model <- log_post_model +
+      lbeta(n_mismatch + noise_prior[1], n_predictions - n_mismatch + noise_prior[2]) -
+      lbeta(noise_prior[1], noise_prior[2])
+    n_parents <- rowSums(TRFUM > 0)
+    n_rules <- c(1, 2, 10)[n_parents + 1]
+    log_post_model <- log_post_model + sum(n_parents) * log(penalty)
+    log_post_model <- log_post_model - sum(log(n_rules))
+  } else { # all nodes are root nodes
+    mismatch <- NA
+    Perror <- NA
+    ErrorFactor <- NA
+    likelihood <- sum(RootFactor)
+    post_para <- sum(RootFactor) + sum(RootPrior)
   }
+  para_sample <- rep(NA, num.node)
+  para_sample[root_nodes] <- on_prob
   result <- list()
   result[[1]] <- c(ErrorFactor, RootFactor, likelihood, post_para, log_post_model)
-  para_sample <- rep(NA, num.node)
-  para_sample[root_node] <- succ_prob
   result[[2]] <- c(para_sample, mismatch, Perror)
   return(result)
 }

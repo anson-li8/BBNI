@@ -39,12 +39,13 @@ NULL
 #' print(res)
 print.bbni <- function(x, ...) {
   n <- nrow(x$post_edge_prob)
-  iters <- attr(x, "num_update")
-  if (is.null(iters)) iters <- (length(x$networks) - 1L) / n
+  n_iter <- attr(x, "num_update")
+  if (is.null(n_iter)) {
+    n_iter <- (length(x$networks) - 1L) / n
+  }
+  data_type <- if (isTRUE(attr(x, "timeseries"))) "time-series" else "independent"
   cat("<bbni> Bayesian Boolean Network Inference MCMC output\n")
-  cat(sprintf("%d nodes | %d outer iterations | %s data\n",
-              n, iters,
-              if (isTRUE(attr(x, "timeseries"))) "time-series" else "independent"))
+  cat(sprintf("%d nodes | %d outer iterations | %s data\n", n, n_iter, data_type))
   cat("Use summary() for posterior edge statistics and plot() for the trace plot.\n")
   invisible(x)
 }
@@ -71,48 +72,43 @@ print.bbni <- function(x, ...) {
 #' res <- run_bbni(data, num_update = 50)
 #' summary(res, threshold = 0.6, n_top = 3)
 summary.bbni <- function(object, threshold = 0.5, n_top = 5, ...) {
-  pep <- object$post_edge_prob
-  n <- nrow(pep)
-  iters <- attr(object, "num_update")
-  if (is.null(iters)) iters <- (length(object$networks) - 1L) / n
-  rn <- rownames(pep)
-  if (is.null(rn)) rn <- paste0("N", seq_len(n))
-  m <- pep
-  diag(m) <- NA
-  v <- as.vector(m)
-  na_pos <- is.na(v)
-  v[na_pos] <- -Inf
-  ord <- order(v, decreasing = TRUE)
-  ord <- ord[!na_pos[ord]]
-  top <- ord[seq_len(min(n_top, length(ord)))]
-  ii <- (top - 1L) %% n + 1L
-  jj <- (top - 1L) %/% n + 1L
+  edge_prob <- object$post_edge_prob
+  diag(edge_prob) <- NA
+  n <- nrow(edge_prob)
+  n_iter <- attr(object, "num_update")
+  if (is.null(n_iter)) {
+    n_iter <- (length(object$networks) - 1L) / n
+  }
+  node_names <- rownames(edge_prob)
+  if (is.null(node_names)) {
+    node_names <- paste0("N", seq_len(n))
+  }
+  final_log_posterior <- object$log_posterior[length(object$log_posterior)]
+  n_strong_edges <- sum(edge_prob > threshold, na.rm = TRUE)
+  edge_order <- order(as.vector(edge_prob), decreasing = TRUE, na.last = NA)
+  top_edges <- edge_order[seq_len(min(n_top, length(edge_order)))]
+  child <- node_names[row(edge_prob)[top_edges]]
+  parent <- node_names[col(edge_prob)[top_edges]]
+  posterior <- edge_prob[top_edges]
   cat("BBNI MCMC summary\n")
   cat(sprintf("  Nodes:                 %d\n", n))
-  cat(sprintf("  Outer iterations:      %d\n", iters))
+  cat(sprintf("  Outer iterations:      %d\n", n_iter))
   cat(sprintf("  Burn-in ratio:         %.2f\n", object$burn_in))
-  cat(sprintf("  Final log-posterior:   %.3f\n",
-              object$log_posterior[length(object$log_posterior)]))
-  cat(sprintf("  Edges with P > %.2f:    %d\n", threshold,
-              sum(pep > threshold & row(pep) != col(pep))))
-  if (length(top) > 0L) {
+  cat(sprintf("  Final log-posterior:   %.3f\n", final_log_posterior))
+  cat(sprintf("  Edges with P > %.2f:    %d\n", threshold, n_strong_edges))
+  if (length(top_edges) > 0L) {
     cat("  Highest-posterior edges (child <- parent):\n")
-    for (k in seq_along(top)) {
-      cat(sprintf("    %s <- %s (P = %.2f)\n", rn[ii[k]], rn[jj[k]], m[ii[k], jj[k]]))
+    for (k in seq_along(top_edges)) {
+      cat(sprintf("    %s <- %s (P = %.2f)\n", child[k], parent[k], posterior[k]))
     }
   }
   invisible(list(
     num_nodes = n,
-    num_update = iters,
+    num_update = n_iter,
     burn_in = object$burn_in,
-    final_log_posterior = object$log_posterior[length(object$log_posterior)],
-    n_strong_edges = sum(pep > threshold & row(pep) != col(pep)),
-    top_edges = data.frame(
-      child = rn[ii],
-      parent = rn[jj],
-      posterior = m[cbind(ii, jj)],
-      stringsAsFactors = FALSE
-    )
+    final_log_posterior = final_log_posterior,
+    n_strong_edges = n_strong_edges,
+    top_edges = data.frame(child, parent, posterior, stringsAsFactors = FALSE)
   ))
 }
 

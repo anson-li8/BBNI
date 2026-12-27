@@ -27,37 +27,34 @@ GenerateNetwork <- function(num.node) {
   }
   # seems to end up into a nearly infinite loop at higher numbers of num.node, need to fix
   all_nodes <- 1:num.node
-  loop <- 1
-  while (loop != 0) {
-    tent_incid_matrix <- matrix(0, nrow = num.node, ncol = num.node)
-    tent_trans_matrix <- matrix(0, nrow = num.node, ncol = num.node)
-    for (i in 1:num.node) {
-      uu <- 4
-      u1 <- runif(1, max = if (num.node == 2) uu / 10 else 1)
-      if (u1 > 1 / 10 && u1 <= uu / 10) {
-        position <- if (num.node == 2) all_nodes[-i] else sample(all_nodes[-i], 1)
-        tent_incid_matrix[i, position] <- 1
-        u2 <- runif(1)
-        if (u2 > 0.5) {
-          tent_trans_matrix[i, position] <- 11
+  max_draw <- if (num.node == 2) 0.4 else 1
+  n_cyclic <- 1
+  while (n_cyclic > 0) {
+    edges <- matrix(0, nrow = num.node, ncol = num.node)
+    network <- matrix(0, nrow = num.node, ncol = num.node)
+    for (node in all_nodes) {
+      other_nodes <- all_nodes[-node]
+      parent_draw <- runif(1, max = max_draw)
+      if (parent_draw > 0.1 && parent_draw <= 0.4) {
+        parent <- if (num.node == 2) other_nodes else sample(other_nodes, 1)
+        edges[node, parent] <- 1
+        rule_draw <- runif(1)
+        if (rule_draw > 0.5) {
+          network[node, parent] <- 11
         }
-        if (u2 < 0.5) {
-          tent_trans_matrix[i, position] <- 12
+        if (rule_draw < 0.5) {
+          network[node, parent] <- 12
         }
       }
-      if (u1 > uu / 10) {
-        position <- sample(all_nodes[-i], 2)
-        tent_incid_matrix[i, position[1]] <- 1
-        tent_incid_matrix[i, position[2]] <- 1
-        func <- sample(10, 1)
-        tent_trans_matrix[i, position[1]] <- func
-        tent_trans_matrix[i, position[2]] <- func
+      if (parent_draw > 0.4) {
+        parents <- sample(other_nodes, 2)
+        edges[node, parents] <- 1
+        network[node, parents] <- sample(10, 1)
       }
     }
-    tent_ances_matrix <- update_ancestor_matrix(tent_incid_matrix)
-    loop <- check_ances_matrix(tent_ances_matrix)
+    n_cyclic <- check_ances_matrix(update_ancestor_matrix(edges))
   }
-  return(tent_trans_matrix)
+  return(network)
 }
 #' Simulate Boolean Network Observation Dataset
 #'
@@ -101,7 +98,10 @@ GenerateNetwork <- function(num.node) {
 #' print(dummy_data)
 #'
 #' @export
-GenerateSample <- function(trans_matrix, SampleSize = 50, num.node = nrow(trans_matrix), para = rep(0.5, nrow(trans_matrix)), error = matrix(0, nrow = nrow(trans_matrix), ncol = SampleSize), timeseries = TRUE) {
+GenerateSample <- function(trans_matrix, SampleSize = 50, num.node = nrow(trans_matrix),
+                           para = rep(0.5, nrow(trans_matrix)),
+                           error = matrix(0, nrow = nrow(trans_matrix), ncol = SampleSize),
+                           timeseries = TRUE) {
   # validate params
   if (!is.matrix(trans_matrix) || nrow(trans_matrix) != ncol(trans_matrix)) {
     stop("'trans_matrix' must be a square matrix (e.g., output of GenerateNetwork()).", call. = FALSE)
@@ -144,72 +144,25 @@ GenerateSample <- function(trans_matrix, SampleSize = 50, num.node = nrow(trans_
   if (check_ances_matrix(ances_matrix) > 0) {
     stop("'trans_matrix' must not contain directed cycles or self-loops.", call. = FALSE)
   }
-  node_ances <- matrix(nrow = num.node, ncol = 2)
-  GeneData <- matrix(0, nrow = num.node, ncol = SampleSize)
-  for (i in 1:num.node) {
-    node_ances[i, 1] <- i
-    node_ances[i, 2] <- sum(ances_matrix[i, ])
-  }
   # sort nodes by ancestor count to evaluate in topological order
-  node_ances <- node_ances[order(node_ances[, 2]), , drop = FALSE]
-  # dynamic idxing
+  n_ancestors <- rowSums(ances_matrix)
+  node_order <- order(n_ancestors)
   if (timeseries) {
-    idx_child <- 2:SampleSize
-    idx_parent <- 1:(SampleSize - 1)
+    child_cols <- 2:SampleSize
+    parent_cols <- 1:(SampleSize - 1)
   } else {
-    idx_child <- 1:SampleSize
-    idx_parent <- 1:SampleSize
+    child_cols <- 1:SampleSize
+    parent_cols <- 1:SampleSize
   }
-  for (i in seq_len(nrow(node_ances))) {
-    if (node_ances[i, 2] == 0) {
-      GeneData[node_ances[i, 1], ] <- rbinom(SampleSize, 1, prob = para[node_ances[i, 1]])
+  GeneData <- matrix(0, nrow = num.node, ncol = SampleSize)
+  for (node in node_order) {
+    if (n_ancestors[node] == 0) {
+      GeneData[node, ] <- rbinom(SampleSize, 1, prob = para[node])
     } else {
-      parent <- numeric()
-      ii <- 1
-      for (j in seq_len(ncol(incid_matrix))) {
-        if (incid_matrix[node_ances[i, 1], j] != 0) {
-          parent[ii] <- j
-          ii <- ii + 1
-        }
-      }
-      func <- trans_matrix[node_ances[i, 1], parent[1]]
-      # bitwise boolean operations now mapped dynamically w/ idx_child and idx_parent
-      if (func == 1) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwAnd(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 2) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(1 - bitwAnd(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 3) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwOr(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 4) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(1 - bitwOr(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 5) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwOr(1 - GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 6) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwOr(GeneData[parent[1], idx_parent], 1 - GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 7) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwAnd(1 - GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 8) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwAnd(GeneData[parent[1], idx_parent], 1 - GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 9) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(bitwXor(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 10) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(1 - bitwXor(GeneData[parent[1], idx_parent], GeneData[parent[2], idx_parent]), error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 11) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(GeneData[parent[1], idx_parent], error[node_ances[i, 1], idx_parent])
-      }
-      if (func == 12) {
-        GeneData[node_ances[i, 1], idx_child] <- bitwXor(1 - GeneData[parent[1], idx_parent], error[node_ances[i, 1], idx_parent])
-      }
+      parents <- which(incid_matrix[node, ] == 1)
+      rule <- trans_matrix[node, parents[1]]
+      predicted <- apply_boolean_rule(rule, GeneData[parents, parent_cols, drop = FALSE])
+      GeneData[node, child_cols] <- bitwXor(predicted, error[node, parent_cols])
     }
   }
   return(GeneData)
