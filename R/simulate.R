@@ -6,7 +6,7 @@
 #' that the maximum in-degree for any node is 2, and further ensures
 #' the resulting structure does not contain directed cyclic loops.
 #'
-#' @param num.node An integer representing the total number of genes/nodes in the network.
+#' @param num.node An integer of at least 2 representing the total number of genes/nodes in the network.
 #'
 #' @return A square transition function matrix combining the initial DAG topology with randomly assigned Boolean logic functions. Elements with a value of 0 indicate no directed edge, while positive integers indicate the presence of an edge and specify the defining Boolean function type (codes 1-12: 1-10 for two-input functions, 11-12 for one-input identity/negation functions).
 #'
@@ -68,7 +68,8 @@ GenerateNetwork <- function(num.node) {
 #' data, non-root nodes start at zero in the first time point, while root nodes
 #' are drawn from their Bernoulli probabilities.
 #'
-#' @param trans_matrix A square matrix combining the network topology \eqn{T}{T} and integer-coded Boolean logic functions \eqn{F}{F} assigned to each directed edge.
+#' @param trans_matrix A square matrix combining the network topology \eqn{T}{T} and integer-coded Boolean logic functions \eqn{F}{F} assigned to each directed edge. Rows represent children and columns represent parents.
+#'   The network must be acyclic, with at most two parents per node. Use 0 for absent edges, 11 or 12 for a single parent, and the same code from 1 to 10 for both parents of a two-parent node.
 #' @param SampleSize An integer representing the total number of samples or time points to simulate. Must be at least two for time-series data and at least one for
 #'   independent data. Defaults to 50 if not specified.
 #' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(trans_matrix)} if not specified.

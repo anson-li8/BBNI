@@ -9,8 +9,7 @@
 \arguments{
 \item{object}{A \code{bbni} object returned by \code{run_bbni()}.}
 
-\item{threshold}{Numeric. Posterior probability threshold for counting
-strong edges.}
+\item{threshold}{Numeric. Only edges with posterior probabilities strictly above this threshold are counted as strong edges.}
 
 \item{n_top}{Integer. Number of highest-posterior edges to display and
 include in \code{top_edges}.}

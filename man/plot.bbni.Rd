@@ -12,7 +12,7 @@
 \item{...}{Extra arguments passed to \code{\link[=plot_trace]{plot_trace()}}.}
 }
 \value{
-The plot object (invisibly).
+The invisible return value of \code{\link[=plot_trace]{plot_trace()}}.
 }
 \description{
 Produces a trace plot of the log-posterior over MCMC iterations. This method

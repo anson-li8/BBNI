@@ -14,7 +14,8 @@ GenerateSample(
 )
 }
 \arguments{
-\item{trans_matrix}{A square matrix combining the network topology \eqn{T}{T} and integer-coded Boolean logic functions \eqn{F}{F} assigned to each directed edge.}
+\item{trans_matrix}{A square matrix combining the network topology \eqn{T}{T} and integer-coded Boolean logic functions \eqn{F}{F} assigned to each directed edge. Rows represent children and columns represent parents.
+The network must be acyclic, with at most two parents per node. Use 0 for absent edges, 11 or 12 for a single parent, and the same code from 1 to 10 for both parents of a two-parent node.}
 
 \item{SampleSize}{An integer representing the total number of samples or time points to simulate. Must be at least two for time-series data and at least one for
 independent data. Defaults to 50 if not specified.}

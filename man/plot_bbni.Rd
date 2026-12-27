@@ -15,7 +15,7 @@ plot_bbni(
 \arguments{
 \item{results}{The list returned by \code{run_bbni()}, containing \code{networks} and \code{log_posterior}.}
 
-\item{threshold}{Numeric. The minimum posterior probability required to draw an edge. Defaults to 0.5.}
+\item{threshold}{Numeric. The posterior probability cutoff; only edges with probabilities strictly greater than this value are inferred. Defaults to 0.5.}
 
 \item{node_names}{Character vector. Optional names for the nodes. Defaults to "N1", "N2", etc.}
 
@@ -27,10 +27,10 @@ plot_bbni(
 An invisible \code{igraph} object.
 }
 \description{
-Visualizes the causal network structure inferred by the BBNI MCMC sampler.
+Visualizes the directed network structure inferred by the BBNI MCMC sampler.
 This function takes the marginal posterior probability of each directed edge
-and plots the network using the \code{igraph} package. Edges with posterior
-probabilities below the specified threshold are omitted from the plot.
+and plots the network using the \code{igraph} package. An edge is inferred
+only if its posterior probability exceeds the specified threshold.
 }
 \examples{
 # 1. Generate synthetic network and time-series data

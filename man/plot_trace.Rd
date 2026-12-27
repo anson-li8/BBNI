@@ -9,10 +9,10 @@ plot_trace(results, every = 1)
 \arguments{
 \item{results}{The list returned by \code{run_bbni()}, containing \code{networks} and \code{log_posterior}.}
 
-\item{every}{An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Values greater than 1 plot every \code{every}-th iteration.}
+\item{every}{An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Starting with the initial state, one value is plotted every \code{every} single-node updates.}
 }
 \value{
-A base R trace plot.
+Invisibly returns the legend information if a burn-in line is drawn, or \code{NULL} otherwise.
 }
 \description{
 Generates a trace plot of the log-posterior values over iterations of the MCMC

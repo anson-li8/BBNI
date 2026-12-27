@@ -6,7 +6,7 @@
 #' missing values were removed, and each gene was binarized by its row mean.
 #'
 #' @format A numeric matrix with 14 rows (representing individual genes/nodes)
-#' and 385 columns (representing independent samples or sequential time points).
+#' and 385 columns (representing pooled experimental conditions rather than a single time series).
 #'
 #' @source Han, S., Wong, R. K. W., Lee, T. C. M., Shen, L., Li, S.-Y. R., & Fan, X. (2014).
 #' A Full Bayesian Approach for Boolean Genetic Network Inference. *PLOS ONE*, 9(12), e115806.

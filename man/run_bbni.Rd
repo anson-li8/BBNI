@@ -36,10 +36,10 @@ run_bbni(
 
 \item{timeseries}{Logical. If TRUE, the algorithm assumes a time-series dataset; the likelihood conditions on the first observation and evaluates all nodes from the second observation onward. The first observation remains available as a predictor. If FALSE, the algorithm assumes independent samples. Default is TRUE.}
 
-\item{burn_in}{A numeric value between 0 and 1 representing the proportion of initial MCMC samples to discard as burn-in. Defaults to 0.7 if not specified.}
+\item{burn_in}{A numeric value greater than or equal to 0 and less than 1 representing the proportion of initial outer iterations to discard as burn-in. Defaults to 0.7 if not specified.}
 }
 \value{
-A list containing the full trajectory of the MCMC chain. Specifically, \code{networks} (a list of sampled transition function matrices) and \code{log_posterior} (a numeric vector of log-posterior scores for each iteration). These represent samples drawn from the posterior distribution \eqn{P(T,F|G)}{P(T,F|G)} used for Bayesian model averaging. Additionally, the \code{post_edge_prob} (matrix of marginal posterior edge probabilities) and \code{burn_in} ratio are returned in the list.
+A list containing the recorded states of the MCMC chain. Specifically, \code{networks} (a list of sampled transition function matrices) and \code{log_posterior} (a numeric vector of log-posterior scores at initialization and after each single-node update; joint updates of gene pairs are not recorded separately). These represent samples drawn from the posterior distribution \eqn{P(T,F|G)}{P(T,F|G)} used for Bayesian model averaging. Additionally, the \code{post_edge_prob} (matrix of marginal posterior edge probabilities) and \code{burn_in} ratio are returned in the list.
 The result is a classed \code{bbni} object, so \code{print()}, \code{summary()}, and \code{plot()} methods are available (see \code{?bbni_class}).
 }
 \description{

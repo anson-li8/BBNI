@@ -1,13 +1,13 @@
 #' Plot the Inferred Bayesian Boolean Network
 #'
 #' @description
-#' Visualizes the causal network structure inferred by the BBNI MCMC sampler.
+#' Visualizes the directed network structure inferred by the BBNI MCMC sampler.
 #' This function takes the marginal posterior probability of each directed edge
-#' and plots the network using the \code{igraph} package. Edges with posterior
-#' probabilities below the specified threshold are omitted from the plot.
+#' and plots the network using the \code{igraph} package. An edge is inferred
+#' only if its posterior probability exceeds the specified threshold.
 #'
 #' @param results The list returned by \code{run_bbni()}, containing \code{networks} and \code{log_posterior}.
-#' @param threshold Numeric. The minimum posterior probability required to draw an edge. Defaults to 0.5.
+#' @param threshold Numeric. The posterior probability cutoff; only edges with probabilities strictly greater than this value are inferred. Defaults to 0.5.
 #' @param node_names Character vector. Optional names for the nodes. Defaults to "N1", "N2", etc.
 #' @param true_network Optional square matrix representing the true network topology. If provided, edges will be color-coded to indicate true positives (along with displaying wrong function inferences), false positives, and false negatives. Purely for simulation purposes.
 #' @param ... Additional graphical parameters passed to \code{igraph::plot.igraph()}.
@@ -202,9 +202,9 @@ plot_network <- function(trans_matrix, node_names = NULL, ...) {
 #' edge-probability calculations.
 #'
 #' @param results The list returned by \code{run_bbni()}, containing \code{networks} and \code{log_posterior}.
-#' @param every An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Values greater than 1 plot every \code{every}-th iteration.
+#' @param every An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Starting with the initial state, one value is plotted every \code{every} single-node updates.
 #'
-#' @return A base R trace plot.
+#' @return Invisibly returns the legend information if a burn-in line is drawn, or \code{NULL} otherwise.
 #'
 #' @examples
 #' # 1. Generate synthetic network and time-series data

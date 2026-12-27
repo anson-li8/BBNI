@@ -55,8 +55,7 @@ print.bbni <- function(x, ...) {
 #' of posterior quantities for further usage in downstream code.
 #'
 #' @param object A `bbni` object returned by `run_bbni()`.
-#' @param threshold Numeric. Posterior probability threshold for counting
-#'   strong edges.
+#' @param threshold Numeric. Only edges with posterior probabilities strictly above this threshold are counted as strong edges.
 #' @param n_top Integer. Number of highest-posterior edges to display and
 #'   include in `top_edges`.
 #' @param ... Additional arguments (ignored).
@@ -124,7 +123,7 @@ summary.bbni <- function(object, threshold = 0.5, n_top = 5, ...) {
 #'
 #' @param x A `bbni` object returned by `run_bbni()`.
 #' @param ... Extra arguments passed to [plot_trace()].
-#' @return The plot object (invisibly).
+#' @return The invisible return value of [plot_trace()].
 #' @method plot bbni
 #' @export
 #' @examples

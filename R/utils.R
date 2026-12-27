@@ -6,7 +6,7 @@
 #' graphs (DAGs) and to prevent illegal cyclic moves when adding or swapping parents.
 #' @param incid_matrix A square binary adjacency matrix representing the current network topology.
 #'
-#' @returns A binary matrix of the same dimensions as `incid_matrix`. An entry of 1 at (i, k) indicates that node i is an ancestor of node k through one or more directed edges.
+#' @returns A binary matrix of the same dimensions as `incid_matrix`. An entry of 1 at (i, k) indicates that node k is an ancestor of node i through one or more directed edges.
 #' @noRd
 update_ancestor_matrix <- function(incid_matrix) {
   n <- nrow(incid_matrix)
@@ -26,7 +26,7 @@ update_ancestor_matrix <- function(incid_matrix) {
 #' cyclic loops. This enforces the requirement that adding or swapping parents
 #' cannot lead to a cyclic graph during MCMC topology updates.
 #'
-#' @param ances_matrix A binary transitive closure matrix of the network topology, where an entry of 1 at (i, j) means node i is an ancestor of node j.
+#' @param ances_matrix A binary transitive closure matrix of the network topology, where an entry of 1 at (i, j) means node j is an ancestor of node i.
 #'
 #' @return An integer count of the number of nodes that are ancestors of themselves. A value greater than 0 indicates the proposed topology has cyclic loops and must be rejected.
 #' @noRd
