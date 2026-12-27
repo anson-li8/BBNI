@@ -123,23 +123,34 @@ GenerateSample <- function(trans_matrix, SampleSize = 50, num.node = nrow(trans_
   if (timeseries && SampleSize < 2) {
     stop("'SampleSize' must be at least 2 for time series.", call. = FALSE)
   }
-  node_ances <- matrix(nrow = num.node, ncol = 2)
-  GeneData <- matrix(0, nrow = num.node, ncol = SampleSize)
-  incid_matrix <- trans_matrix
-  for (i in seq_len(nrow(trans_matrix))) {
-    for (j in seq_len(ncol(trans_matrix))) {
-      if (trans_matrix[i, j] > 0) {
-        incid_matrix[i, j] <- 1
-      }
+  if (!is.numeric(trans_matrix) || !length(trans_matrix) || !all(trans_matrix %in% 0:12)) {
+    stop("'trans_matrix' must be nonempty and contain only integer codes from 0 to 12.", call. = FALSE)
+  }
+  incid_matrix <- (trans_matrix > 0) * 1
+  for (i in seq_len(num.node)) {
+    rules <- trans_matrix[i, incid_matrix[i, ] == 1]
+    if (length(rules) > 2) {
+      stop("Each node in 'trans_matrix' can have at most two parents.", call. = FALSE)
+    }
+    if (length(rules) == 1 && rules[1] < 11) {
+      stop("A node with one parent must use rule 11 or 12.", call. = FALSE)
+    }
+    if (length(rules) == 2 && (rules[1] != rules[2] || rules[1] > 10)) {
+      stop("A node with two parents must use the same rule from 1 to 10 for both.", call. = FALSE)
     }
   }
   ances_matrix <- update_ancestor_matrix(incid_matrix)
+  if (check_ances_matrix(ances_matrix) > 0) {
+    stop("'trans_matrix' must not contain directed cycles or self-loops.", call. = FALSE)
+  }
+  node_ances <- matrix(nrow = num.node, ncol = 2)
+  GeneData <- matrix(0, nrow = num.node, ncol = SampleSize)
   for (i in 1:num.node) {
     node_ances[i, 1] <- i
     node_ances[i, 2] <- sum(ances_matrix[i, ])
   }
   # sort nodes by ancestor count to evaluate in topological order
-  node_ances <- node_ances[order(node_ances[, 2]), ]
+  node_ances <- node_ances[order(node_ances[, 2]), , drop = FALSE]
   # dynamic idxing
   if (timeseries) {
     idx_child <- 2:SampleSize

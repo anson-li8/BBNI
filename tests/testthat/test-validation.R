@@ -64,6 +64,36 @@ test_that("GenerateSample validates arguments", {
   expect_error(GenerateSample(net, timeseries = "x"), "timeseries")
 })
 
+test_that("GenerateSample accepts a single root node", {
+  expect_equal(GenerateSample(matrix(0, 1, 1), SampleSize = 2, para = 1), matrix(1, 1, 2))
+})
+
+test_that("GenerateSample rejects invalid transition rules", {
+  net <- matrix(0, 4, 4)
+  for (code in c(13, -1, 11.5, NA, Inf)) {
+    net[4, 1] <- code
+    expect_error(GenerateSample(net), "trans_matrix")
+  }
+  net[4, 1] <- 1
+  expect_error(GenerateSample(net), "one parent")
+  net[4, 1:2] <- c(1, 2)
+  expect_error(GenerateSample(net), "two parents")
+  net[4, 1:2] <- 11
+  expect_error(GenerateSample(net), "two parents")
+  net[4, 1:3] <- 1
+  expect_error(GenerateSample(net), "at most two")
+})
+
+test_that("GenerateSample rejects self-loops and directed cycles", {
+  net <- matrix(0, 3, 3)
+  net[1, 1] <- 11
+  expect_error(GenerateSample(net), "cycle")
+  net[1, 1] <- 0
+  net[1, 3] <- net[2, 1] <- net[3, 2] <- 11
+  expect_error(GenerateSample(net), "cycle")
+  expect_error(GenerateSample(net, timeseries = FALSE), "cycle")
+})
+
 test_that("plot functions validate arguments and handle NULL fallbacks", {
   res <- get_small_results()
 
