@@ -25,7 +25,11 @@ GenerateSample(
 - trans_matrix:
 
   A square matrix combining the network topology \\T\\ and integer-coded
-  Boolean logic functions \\F\\ assigned to each directed edge.
+  Boolean logic functions \\F\\ assigned to each directed edge. Rows
+  represent children and columns represent parents. The network must be
+  acyclic, with at most two parents per node. Use 0 for absent edges, 11
+  or 12 for a single parent, and the same code from 1 to 10 for both
+  parents of a two-parent node.
 
 - SampleSize:
 

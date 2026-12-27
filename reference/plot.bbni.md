@@ -27,7 +27,8 @@ plot(x, ...)
 
 ## Value
 
-The plot object (invisibly).
+The invisible return value of
+[`plot_trace()`](https://anson-li8.github.io/BBNI/reference/plot_trace.md).
 
 ## Examples
 

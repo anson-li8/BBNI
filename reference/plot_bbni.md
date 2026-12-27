@@ -1,10 +1,10 @@
 # Plot the Inferred Bayesian Boolean Network
 
-Visualizes the causal network structure inferred by the BBNI MCMC
+Visualizes the directed network structure inferred by the BBNI MCMC
 sampler. This function takes the marginal posterior probability of each
-directed edge and plots the network using the `igraph` package. Edges
-with posterior probabilities below the specified threshold are omitted
-from the plot.
+directed edge and plots the network using the `igraph` package. An edge
+is inferred only if its posterior probability exceeds the specified
+threshold.
 
 ## Usage
 
@@ -28,8 +28,9 @@ plot_bbni(
 
 - threshold:
 
-  Numeric. The minimum posterior probability required to draw an edge.
-  Defaults to 0.5.
+  Numeric. The posterior probability cutoff; only edges with
+  probabilities strictly greater than this value are inferred. Defaults
+  to 0.5.
 
 - node_names:
 

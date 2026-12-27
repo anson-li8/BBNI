@@ -87,19 +87,21 @@ run_bbni(
 
 - burn_in:
 
-  A numeric value between 0 and 1 representing the proportion of initial
-  MCMC samples to discard as burn-in. Defaults to 0.7 if not specified.
+  A numeric value greater than or equal to 0 and less than 1
+  representing the proportion of initial outer iterations to discard as
+  burn-in. Defaults to 0.7 if not specified.
 
 ## Value
 
-A list containing the full trajectory of the MCMC chain. Specifically,
+A list containing the recorded states of the MCMC chain. Specifically,
 `networks` (a list of sampled transition function matrices) and
-`log_posterior` (a numeric vector of log-posterior scores for each
-iteration). These represent samples drawn from the posterior
-distribution \\P(T,F\|G)\\ used for Bayesian model averaging.
-Additionally, the `post_edge_prob` (matrix of marginal posterior edge
-probabilities) and `burn_in` ratio are returned in the list. The result
-is a classed `bbni` object, so
+`log_posterior` (a numeric vector of log-posterior scores at
+initialization and after each single-node update; joint updates of gene
+pairs are not recorded separately). These represent samples drawn from
+the posterior distribution \\P(T,F\|G)\\ used for Bayesian model
+averaging. Additionally, the `post_edge_prob` (matrix of marginal
+posterior edge probabilities) and `burn_in` ratio are returned in the
+list. The result is a classed `bbni` object, so
 [`print()`](https://rdrr.io/r/base/print.html),
 [`summary()`](https://rdrr.io/r/base/summary.html), and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods are

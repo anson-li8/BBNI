@@ -15,8 +15,8 @@ data(yeast_data)
 ## Format
 
 A numeric matrix with 14 rows (representing individual genes/nodes) and
-385 columns (representing independent samples or sequential time
-points).
+385 columns (representing pooled experimental conditions rather than a
+single time series).
 
 ## Source
 

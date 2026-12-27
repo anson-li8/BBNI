@@ -142,9 +142,10 @@ on the simulated data. The main arguments are:
   define Beta prior parameters for root-node Bernoulli activation
   probabilities; row `n+1` sets the prior parameters for the global
   noise rate \\e\\. All entries must be positive and finite.
-- `burn_in` - numeric value between 0 and 1 representing the proportion
-  of initial MCMC samples to discard as burn-in. The leftover samples
-  are used to calculate posterior edge probabilities.
+- `burn_in` - numeric value greater than or equal to 0 and less than 1
+  representing the proportion of initial outer iterations to discard as
+  burn-in. The leftover samples are used to calculate posterior edge
+  probabilities.
 - `timeseries` - logical. When `TRUE`, the likelihood conditions on the
   first observation and computes likelihood terms for nodes from the
   second observation onward using parent values from the preceding
@@ -182,10 +183,10 @@ vignette clean.
 
 cat(
   "Sampler completed", num_update, "iterations (",
-  num_nodes * num_update, "node updates) in",
+  num_nodes * num_update, "recorded single-node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
-#> Sampler completed 2000 iterations ( 40000 node updates) in 1.41 minutes
+#> Sampler completed 2000 iterations ( 40000 recorded single-node updates) in 1.35 minutes
 ```
 
 As of v0.3.0, the MCMC sampler has been substantially optimized relative
@@ -211,8 +212,8 @@ system load.
 [`run_bbni()`](https://anson-li8.github.io/BBNI/reference/run_bbni.md)
 returns a list containing the sampled path of the Markov chain:
 
-- `log_posterior` - numeric vector of log-posterior values stored after
-  each node-level update.
+- `log_posterior` - numeric vector of log-posterior values recorded at
+  initialization and after each single-node update.
 - `networks` - list of sampled transition-function matrices. Each
   element shares the same format as `true_network`.
 - `post_edge_prob`- matrix of marginal posterior edge probabilities
@@ -299,11 +300,10 @@ legend("bottomleft",
 plot of chunk trace-plot
 
 Note that the horizontal axis has units of node-level updates rather
-than outer MCMC iterations. The convergence of the log-posterior towards
-the baseline value is an indication of chain success. In this run the
-final sample recovers all 29 edges with the right Boolean rules and no
-false edges, though such a perfect match is not guaranteed for every
-run.
+than outer MCMC iterations. A log-posterior close to the reference value
+does not by itself establish convergence. In this run the final sample
+recovers all 29 edges with the right Boolean rules and no false edges,
+though such a perfect match is not guaranteed for every run.
 
 ### Final sampled network
 
@@ -366,19 +366,18 @@ single end sample. In biological applications, reducing false-positive
 edges is particularly important, as each predicted interaction may
 warrant costly experimental validation.
 
-We first discard an initial burn-in period, here set to 75% of the
-recorded chain to match the burn-in convention used in [Han et
+We first discard an initial burn-in period, here set to 75% of the outer
+iterations to match the burn-in convention used in [Han et
 al. (2014)](https://doi.org/10.1371/journal.pone.0115806)’s own
 simulation studies, instead of
 [`run_bbni()`](https://anson-li8.github.io/BBNI/reference/run_bbni.md)’s
-own default `burn_in` value of 70%. The chain now initiates from a
-network with no edges, so this burn-in period ensures that the retained
-samples are not still dominated by that empty start. We then retain one
-network per outer iteration (every `num.node` node-level updates) to
-account for the strong statistical dependence of within-iteration
-samples. For each directed edge, the posterior inclusion probability is
-calculated as the fraction of retained samples in which that edge
-appears:
+own default `burn_in` value of 70%. The chain starts from a network with
+no edges, and the burn-in period is intended to reduce the influence of
+this initial state. We then retain one network per outer iteration
+(every `num.node` recorded single-node updates) to account for the
+strong statistical dependence of within-iteration samples. For each
+directed edge, the posterior inclusion probability is calculated as the
+fraction of retained samples in which that edge appears:
 
 ``` r
 
@@ -399,8 +398,9 @@ cat("Missed (false negative) edges:   ", bma_fn, "\n")
 The following plot compares the true network and the BMA consensus
 network. Edges that are structurally correct but assigned the wrong
 Boolean function are marked differently from edges for which both the
-parent relation and function are correctly recovered. Only edges with a
-computed statistical probability of higher than 50% are shown:
+parent relation and function are correctly recovered. Edges with
+posterior probabilities above 50% are inferred, and missed true edges
+are shown as dashed lines:
 
 ``` r
 
@@ -474,14 +474,15 @@ The time and number of iterations are outputted below:
 # Duration of chain
 cat(
   "Sampler completed 8 chains of", 3000, "iterations (",
-  8 * nrow(yeast_data) * 3000, "node updates) in",
+  8 * nrow(yeast_data) * 3000, "recorded single-node updates) in",
   round(as.numeric(difftime(run_end, run_start, units = "mins")), 2), "minutes\n"
 )
-#> Sampler completed 8 chains of 3000 iterations ( 336000 node updates) in 25.56 minutes
+#> Sampler completed 8 chains of 3000 iterations ( 336000 recorded single-node updates) in 25.56 minutes
 ```
 
-The table below reports, for each edge, the average probability over the
-eight chains and the lowest and highest values among the chains.
+The table below reports, for each edge whose mean posterior probability
+rounded to two decimal places exceeds 0.05, the average probability over
+the eight chains and the lowest and highest values among the chains.
 
 ``` r
 
@@ -543,8 +544,8 @@ Running BBNI on the pooled yeast cell-cycle dataset recovers a
 biologically consistent subnetwork, matching the specific relationships
 emphasized in the original [Han et
 al. (2014)](https://doi.org/10.1371/journal.pone.0115806) paper’s
-real-data analysis. The model identifies CLB2 as a direct regulator of
-SWI5, matching the paper’s reported finding. It also recovers all three
+real-data analysis. The model infers a directed edge from CLB2 to SWI5,
+matching the paper’s reported finding. It also recovers all three
 “coupled” gene pairs that the original paper specifically mentions —
 CLN1/CLN2, CLB1/CLB2, and CLB5/CLB6 — as directly linked. Direction is
 not well resolved for the CLB5–CLB6 and CLN2–CLB5 gene pairs. Averaged

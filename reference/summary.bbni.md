@@ -19,7 +19,8 @@ summary(object, threshold = 0.5, n_top = 5, ...)
 
 - threshold:
 
-  Numeric. Posterior probability threshold for counting strong edges.
+  Numeric. Only edges with posterior probabilities strictly above this
+  threshold are counted as strong edges.
 
 - n_top:
 

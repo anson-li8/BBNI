@@ -16,8 +16,8 @@ GenerateNetwork(num.node)
 
 - num.node:
 
-  An integer representing the total number of genes/nodes in the
-  network.
+  An integer of at least 2 representing the total number of genes/nodes
+  in the network.
 
 ## Value
 

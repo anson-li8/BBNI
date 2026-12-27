@@ -67,12 +67,12 @@ edge-probability calculations.</p>
 
 
 <dt id="arg-every">every<a class="anchor" aria-label="anchor" href="#arg-every"></a></dt>
-<dd><p>An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Values greater than 1 plot every <code>every</code>-th iteration.</p></dd>
+<dd><p>An integer specifying the thinning interval (sampling frequency) for plotting. Default is 1, which plots all log-posterior values. Starting with the initial state, one value is plotted every <code>every</code> single-node updates.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A base R trace plot.</p>
+    <p>Invisibly returns the legend information if a burn-in line is drawn, or <code>NULL</code> otherwise.</p>
     </div>
 
     <div class="section level2">
