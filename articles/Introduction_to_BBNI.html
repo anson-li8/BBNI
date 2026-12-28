@@ -479,7 +479,10 @@ or 20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An
 edge is counted as found when its estimated probability exceeds 0.5, and
 the table reports averages over all datasets. Tabu search and hill
 climbing return a single network, so their edges are either present or
-absent. The script and scores can be found in the <a href="https://github.com/anson-li8/BBNI/tree/master/benchmarks" class="external-link">benchmarks
+absent. Lagged BDe scores were computed with <a href="https://cran.r-project.org/package=BiDAG" class="external-link">BiDAG</a>, Best-Fit with
+<a href="https://cran.r-project.org/package=BoolNet" class="external-link">BoolNet</a>, and
+tabu search and hill climbing with <a href="https://cran.r-project.org/package=bnlearn" class="external-link">bnlearn</a>. The
+script and scores can be found in the <a href="https://github.com/anson-li8/BBNI/tree/master/benchmarks" class="external-link">benchmarks
 folder</a>.</p>
 <table class="table">
 <thead><tr class="header">

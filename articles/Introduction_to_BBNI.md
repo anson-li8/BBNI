@@ -424,7 +424,12 @@ The comparison uses 180 simulated time-series datasets, covering 10 or
 is counted as found when its estimated probability exceeds 0.5, and the
 table reports averages over all datasets. Tabu search and hill climbing
 return a single network, so their edges are either present or absent.
-The script and scores can be found in the [benchmarks
+Lagged BDe scores were computed with
+[BiDAG](https://cran.r-project.org/package=BiDAG), Best-Fit with
+[BoolNet](https://cran.r-project.org/package=BoolNet), and tabu search
+and hill climbing with
+[bnlearn](https://cran.r-project.org/package=bnlearn). The script and
+scores can be found in the [benchmarks
 folder](https://github.com/anson-li8/BBNI/tree/master/benchmarks).
 
 | Method        | Precision | Recall |    F1 |
