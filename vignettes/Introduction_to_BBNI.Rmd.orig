@@ -266,7 +266,7 @@ plot_bbni(mcmc_results, true_network = true_network, threshold = 0.5, layout = c
 
 ## Comparison with other methods
 
-The comparison uses 180 simulated time-series datasets, covering 10 or 20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An edge is counted as found when its estimated probability exceeds 0.5, and the table reports averages over all datasets. Tabu search and hill climbing return a single network, so their edges are either present or absent. The script and scores can be found in the [benchmarks folder](https://github.com/anson-li8/BBNI/tree/master/benchmarks).
+The comparison uses 180 simulated time-series datasets, covering 10 or 20 genes, 50, 100 or 200 time points, and 5%, 10% or 20% noise. An edge is counted as found when its estimated probability exceeds 0.5, and the table reports averages over all datasets. Tabu search and hill climbing return a single network, so their edges are either present or absent. Lagged BDe scores were computed with [BiDAG](https://cran.r-project.org/package=BiDAG), Best-Fit with [BoolNet](https://cran.r-project.org/package=BoolNet), and tabu search and hill climbing with [bnlearn](https://cran.r-project.org/package=bnlearn). The script and scores can be found in the [benchmarks folder](https://github.com/anson-li8/BBNI/tree/master/benchmarks).
 
 | Method        | Precision | Recall | F1    |
 |:--------------|----------:|-------:|------:|
