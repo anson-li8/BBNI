@@ -12,7 +12,7 @@
 #' @param GeneData A binary empirical observation matrix (\eqn{G}{G}), where rows represent individual network nodes (genes) and columns represent independent samples or sequential time points.
 #' @param num.node An integer representing the total number of network nodes. Defaults to \code{nrow(GeneData)} if not specified.
 #' @param SampleSize An integer representing the total number of time points or independent samples in the dataset. Must be at least two for time-series data and at least one for independent data. Defaults to \code{ncol(GeneData)} if not specified.
-#' @param prior_para A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. All entries must be strictly positive and finite. Defaults to a flat prior if not specified.
+#' @param prior_para A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. All entries must be strictly positive and finite. If not specified, defaults to a flat prior for root nodes and Beta(2, 18) for the noise parameter, which expects about 10% noise.
 #' @param num_update An integer representing the total number of MCMC iterations to perform. Defaults to 4000 if not specified.
 #' @param penalty Structural-prior hyperparameter in \eqn{(0, 1]}{(0, 1]}. A value of \code{1} corresponds to a uniform prior over valid network topologies; values below \code{1} apply an edge-count penalty that favors sparser networks. Defaults to 0.1 if not specified.
 #' @param prop.ratio Deprecated. Has no effect and is kept only so that existing code still runs.
@@ -74,9 +74,10 @@
 #' @export
 run_bbni <- function(GeneData, num.node = nrow(GeneData), SampleSize = ncol(GeneData), prior_para = NULL,
                      num_update = 4000, penalty = 0.1, prop.ratio = 0.1, verbose = FALSE, timeseries = TRUE, burn_in = 0.7) {
-  # Generate flat priors if not provided by user
+  # Generate default priors if not provided by user
   if (is.null(prior_para)) {
     prior_para <- matrix(1, nrow = num.node + 1, ncol = 2)
+    prior_para[num.node + 1, ] <- c(2, 18)
   }
   # validate penalty: must be in (0, 1]
   if (!is.numeric(penalty) || length(penalty) != 1 || penalty <= 0 || penalty > 1) {

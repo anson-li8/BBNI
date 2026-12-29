@@ -24,7 +24,7 @@ run_bbni(
 
 \item{SampleSize}{An integer representing the total number of time points or independent samples in the dataset. Must be at least two for time-series data and at least one for independent data. Defaults to \code{ncol(GeneData)} if not specified.}
 
-\item{prior_para}{A matrix (with dimensions \verb{(num.node + 1) x 2}) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. All entries must be strictly positive and finite. Defaults to a flat prior if not specified.}
+\item{prior_para}{A matrix (with dimensions \verb{(num.node + 1) x 2}) of Beta prior hyperparameters \eqn{\alpha}{\alpha} and \eqn{\beta}{\beta} for root node probabilities and the global noise parameter \eqn{e}{e}. All entries must be strictly positive and finite. If not specified, defaults to a flat prior for root nodes and Beta(2, 18) for the noise parameter, which expects about 10\% noise.}
 
 \item{num_update}{An integer representing the total number of MCMC iterations to perform. Defaults to 4000 if not specified.}
 

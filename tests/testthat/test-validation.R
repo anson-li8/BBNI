@@ -40,10 +40,15 @@ test_that("run_bbni validates every argument", {
   expect_error(run_bbni(d$data, burn_in = -0.1),                       "burn_in")
 })
 
-test_that("run_bbni uses flat prior when prior_para is NULL", {
-  d <- make_small_data(3, 6)
-  res <- run_bbni(GeneData = d$data, num_update = 2, prior_para = NULL)
-  expect_true(is.matrix(res$post_edge_prob))
+test_that("run_bbni default prior recovers a copied gene's rule", {
+  set.seed(1)
+  network <- matrix(0, 2, 2)
+  network[2, 1] <- 11
+  noise <- matrix(rbinom(200, 1, 0.1), nrow = 2)
+  gene_data <- GenerateSample(network, SampleSize = 100, error = noise)
+  res <- run_bbni(gene_data, num_update = 100)
+  sampled_rules <- sapply(res$networks[-(1:20)], function(net) net[2, 1])
+  expect_true(all(sampled_rules == 11))
 })
 
 test_that("GenerateNetwork validates num.node", {
