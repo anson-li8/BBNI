@@ -53,7 +53,9 @@ run_bbni(
   A matrix (with dimensions `(num.node + 1) x 2`) of Beta prior
   hyperparameters \\\alpha\\ and \\\beta\\ for root node probabilities
   and the global noise parameter \\e\\. All entries must be strictly
-  positive and finite. Defaults to a flat prior if not specified.
+  positive and finite. If not specified, defaults to a flat prior for
+  root nodes and Beta(2, 18) for the noise parameter, which expects
+  about 10% noise.
 
 - num_update:
 

@@ -98,7 +98,7 @@ from their exact conditional posterior. No proposals or accept/reject steps are 
 
 
 <dt id="arg-prior-para">prior_para<a class="anchor" aria-label="anchor" href="#arg-prior-para"></a></dt>
-<dd><p>A matrix (with dimensions <code>(num.node + 1) x 2</code>) of Beta prior hyperparameters \(\alpha\) and \(\beta\) for root node probabilities and the global noise parameter \(e\). All entries must be strictly positive and finite. Defaults to a flat prior if not specified.</p></dd>
+<dd><p>A matrix (with dimensions <code>(num.node + 1) x 2</code>) of Beta prior hyperparameters \(\alpha\) and \(\beta\) for root node probabilities and the global noise parameter \(e\). All entries must be strictly positive and finite. If not specified, defaults to a flat prior for root nodes and Beta(2, 18) for the noise parameter, which expects about 10% noise.</p></dd>
 
 
 <dt id="arg-num-update">num_update<a class="anchor" aria-label="anchor" href="#arg-num-update"></a></dt>
